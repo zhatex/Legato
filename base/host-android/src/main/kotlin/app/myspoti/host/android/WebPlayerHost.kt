@@ -102,6 +102,20 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
     /** How the sign-in page is opening: the UI covers it while it loads and shows an error if it fails. */
     val loginLoad: StateFlow<LoginLoad> = _loginLoad
 
+    private val _loginFailure = MutableStateFlow<LoginFailure?>(null)
+    /** Why the last sign-in failed, for the dialog that tells the user to try again or use a cookie. */
+    val loginFailure: StateFlow<LoginFailure?> = _loginFailure
+
+    private val _cookieState = MutableStateFlow<CookieImportState>(CookieImportState.Idle)
+    /** Checking an imported sp_dc cookie with Spotify (the player is loaded as the test). */
+    val cookieState: StateFlow<CookieImportState> = _cookieState
+
+    @Volatile private var cookiePending = false
+    private var cookieValue: String? = null
+    private var cookiePrevious: String? = null
+    /** True while an imported sp_dc cookie is installed and waiting for Spotify to accept or reject it. */
+    val cookieImporting: Boolean get() = cookiePending
+
     /** Fires after each Web Player page load; the API injects the bridge then. */
     var onPageLoaded: (() -> Unit)? = null
 
@@ -437,6 +451,12 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
                     main.removeCallbacks(loginProbe)
                     main.postDelayed(loginProbe, LoginLoad.FIRST_PROBE_MS)
                 }
+                // A fresh sign-in page may show "Something went wrong" only after its script runs:
+                // watch its visible text while it is in front.
+                if (_loginLoad.value == LoginLoad.SHOWN && isLoginPage(url)) {
+                    loginErrorDetected = false
+                    startLoginErrorWatch()
+                }
                 if (url.startsWith(PLAYER_URL)) {
                     // Again, same secret: the page start's call may have run before the new document existed.
                     armChannels(view, renew = false)
@@ -659,8 +679,100 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         roots.edit().remove(SIGNED_IN_KEY).apply()
         // The profile stays, with no account in it: the next sign-in on it is read as whoever it is.
         accounts.update { it.signedOut(profile) }
+        if (cookiePending) rollbackCookie()
+        _cookieState.value = CookieImportState.Idle
+        _loginFailure.value = null
         beginLoginLoad()
         cleanSlate { view.loadUrl(LOGIN_URL) }
+    }
+
+    /** Tells the UI why the latest sign-in failed; the first reason stands until cleared or a new attempt starts. */
+    fun noteLoginFailure(reason: LoginFailure) = onMain { ensureLoginFailure(reason) }
+
+    fun clearLoginFailure() = onMain { _loginFailure.value = null }
+
+    private fun ensureLoginFailure(reason: LoginFailure) {
+        if (_loginFailure.value != null) return
+        _loginFailure.value = reason
+        Logbook.log("login failed: ${reason.name.lowercase()}")
+    }
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
+    }
+
+    /**
+     * Starts checking a pasted Spotify `sp_dc` cookie. Returns false when the text has no usable
+     * cookie value. The candidate is installed as a session cookie; the player is loaded and the
+     * real session decides: [confirmCookieLogin] promotes it, [rejectCookieLogin] rolls it back.
+     */
+    fun importCookie(raw: String): Boolean {
+        val value = CookieLogin.parse(raw) ?: return false
+        onMain { beginCookieValidation(value) }
+        return true
+    }
+
+    /** True from the moment a cookie check begins until Spotify's session accepts or rejects it. */
+    private fun beginCookieValidation(value: String) {
+        // A previous check still pending is rolled back before this new candidate goes in.
+        if (cookiePending) rollbackCookie()
+        val manager = cookies()
+        cookiePrevious = CookieLogin.spDcFromHeader(manager.getCookie(CookieLogin.PLAYER_URL))
+        cookieValue = value
+        cookiePending = true
+        _cookieState.value = CookieImportState.Checking
+        _loginFailure.value = null
+        installCookie(CookieLogin.sessionCookie(value))
+        Logbook.log("cookie login: checking a new sp_dc (${value.length} chars)")
+        // The old account's token and plan must not answer for the cookie being checked.
+        if (MyspotiRuntime.isStarted) MyspotiRuntime.accountChanged()
+        main.removeCallbacks(retryPlayerPage)
+        main.removeCallbacks(loadTimeout)
+        main.removeCallbacks(loginProbe)
+        main.removeCallbacks(loginTimeout)
+        main.removeCallbacks(loginErrorCheck)
+        loginErrorDetected = false
+        setLoginLoad(LoginLoad.NONE)
+        // The player loads behind the app's checking dialog; the login page must not flash.
+        veil(true)
+        load(firstWatchMs = LOAD_WATCH_MS)
+    }
+
+    /** Spotify confirmed the signed-in session: keep the candidate for a year. Main thread. */
+    fun confirmCookieLogin(): Boolean {
+        if (!cookiePending) return false
+        val value = cookieValue
+        cookiePending = false
+        cookieValue = null
+        cookiePrevious = null
+        if (value != null) installCookie(CookieLogin.persistentCookie(value))
+        _cookieState.value = CookieImportState.Idle
+        Logbook.log("cookie login: accepted by Spotify")
+        return value != null
+    }
+
+    /** Spotify did not confirm the candidate: remove it and restore what was there before. Main thread. */
+    fun rejectCookieLogin() {
+        if (!cookiePending) { _cookieState.value = CookieImportState.Idle; return }
+        rollbackCookie()
+        _cookieState.value = CookieImportState.Idle
+        Logbook.log("cookie login: rejected; previous cookie restored")
+    }
+
+    private fun rollbackCookie() {
+        val previous = cookiePrevious
+        cookiePending = false
+        cookieValue = null
+        cookiePrevious = null
+        installCookie(CookieLogin.CLEAR_COOKIE)
+        if (!previous.isNullOrBlank()) installCookie(CookieLogin.persistentCookie(previous))
+    }
+
+    private fun installCookie(header: String) {
+        val manager = cookies()
+        manager.setCookie(CookieLogin.PLAYER_URL, header)
+        manager.setCookie(CookieLogin.ACCOUNTS_URL, header)
+        manager.flush()
     }
 
     /**
@@ -668,7 +780,7 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
      * a sign-in behind (the cookies and storage of a flow that never finished), and Spotify's page
      * answers "Oops! Something went wrong" to a flow it cannot match with its own state.
      */
-    fun retryLogin() = main.post { beginLoginLoad(); cleanSlate { view.loadUrl(LOGIN_URL) } }
+    fun retryLogin() = main.post { _loginFailure.value = null; beginLoginLoad(); cleanSlate { view.loadUrl(LOGIN_URL) } }
 
     /**
      * Before a report sent from the sign-in: what the page shows right now (its path, title, the
@@ -773,6 +885,9 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         pageFailures = 0
         // A sign-in left open on the old page (back from an added account's) is not this page's:
         // its clocks stop, and nothing reads "sign-in page" until the new page says so itself.
+        if (cookiePending) rollbackCookie()
+        _cookieState.value = CookieImportState.Idle
+        _loginFailure.value = null
         setLoginLoad(LoginLoad.NONE)
         _loginRequired.value = false
         // The page is gone: the calls it had fail now, not each after its timeout.
@@ -799,13 +914,16 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
 
     private var loginProbes = 0
     private var loginReloaded = false
+    private var loginErrorDetected = false
 
     /** The sign-in page was asked for: kept out of sight, with its clocks running, until it has content. */
     private fun beginLoginLoad() {
         loginProbes = 0
         loginReloaded = false
+        loginErrorDetected = false
         main.removeCallbacks(loginProbe)
         main.removeCallbacks(loginTimeout)
+        main.removeCallbacks(loginErrorCheck)
         _loginLoad.value = LoginLoad.LOADING
         view.alpha = 0f
         main.postDelayed(loginTimeout, LoginLoad.TIMEOUT_MS)
@@ -816,9 +934,15 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         if (_loginLoad.value == state) return
         _loginLoad.value = state
         if (state != LoginLoad.LOADING) { main.removeCallbacks(loginProbe); main.removeCallbacks(loginTimeout) }
+        main.removeCallbacks(loginErrorCheck)
+        if (state == LoginLoad.LOADING) loginErrorDetected = false
         if (state == LoginLoad.SHOWN || state == LoginLoad.NONE) view.alpha = 1f
         if (state == LoginLoad.NONE) return
         Logbook.log("sign-in page: ${state.name.lowercase()}")
+        if (state == LoginLoad.SHOWN) {
+            loginErrorDetected = false
+            startLoginErrorWatch()
+        }
     }
 
     private fun loginFailed(what: String) {
@@ -827,6 +951,34 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         runCatching { view.stopLoading() }
         view.alpha = 0f
         setLoginLoad(LoginLoad.FAILED)
+        ensureLoginFailure(LoginFailure.PAGE)
+    }
+
+    private fun startLoginErrorWatch() {
+        if (_loginLoad.value != LoginLoad.SHOWN || loginErrorDetected) return
+        main.removeCallbacks(loginErrorCheck)
+        main.postDelayed(loginErrorCheck, LOGIN_ERROR_FIRST_MS)
+    }
+
+    /** Reads the sign-in page's visible text while it is shown: Spotify's "Something went wrong" / Google's block. */
+    private val loginErrorCheck: Runnable = Runnable {
+        if (_loginLoad.value != LoginLoad.SHOWN || loginErrorDetected || !isLoginPage(_url.value)) return@Runnable
+        runCatching {
+            view.evaluateJavascript(LoginLoad.FAILURE_JS) { answer ->
+                if (_loginLoad.value != LoginLoad.SHOWN || loginErrorDetected) return@evaluateJavascript
+                when (LoginLoad.pageFailure(answer)) {
+                    LoginLoad.FAILURE_NONE -> main.postDelayed(loginErrorCheck, LOGIN_ERROR_EVERY_MS)
+                    LoginLoad.FAILURE_GOOGLE -> {
+                        loginErrorDetected = true
+                        ensureLoginFailure(LoginFailure.GOOGLE_BLOCKED)
+                    }
+                    else -> {
+                        loginErrorDetected = true
+                        ensureLoginFailure(LoginFailure.SPOTIFY_ERROR)
+                    }
+                }
+            }
+        }.onFailure { main.postDelayed(loginErrorCheck, LOGIN_ERROR_EVERY_MS) }
     }
 
     private val loginTimeout = Runnable {
@@ -1044,6 +1196,9 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         private const val BREATH_MS = 3_000L
         private const val LOAD_WATCH_MS = 4_000L
         private const val REBUILD_WATCH_MS = 1_500L
+        /** Sign-in page error watch: soon after it is shown, then while it stays in front. */
+        private const val LOGIN_ERROR_FIRST_MS = 900L
+        private const val LOGIN_ERROR_EVERY_MS = 1_500L
         /** A removed profile still held by the WebView just replaced: deleted again after this. */
         private const val PURGE_RETRY_MS = 10_000L
         private const val LOAD_RETRIES = 4

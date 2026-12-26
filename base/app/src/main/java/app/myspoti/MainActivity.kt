@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.myspoti.engine.R
+import app.myspoti.host.android.CookieImportState
+import app.myspoti.host.android.LoginFailure
 import app.myspoti.host.android.LoginLoad
 import app.myspoti.host.android.Logbook
 import app.myspoti.host.android.MyspotiRuntime
@@ -89,6 +91,10 @@ class MainActivity : AppCompatActivity() {
     private var loginWait: kotlinx.coroutines.Job? = null
     /** The wait ended with a player that never became ready: an error with Try again, not another spinner. */
     private var loginProblem by mutableStateOf(false)
+    /** The cookie sign-in dialog is open (over the sign-in page or its error screen). */
+    private var cookieDialog by mutableStateOf(false)
+    /** Why the cookie dialog was opened from an error: shown as a notice inside the dialog. */
+    private var cookieDialogNotice by mutableStateOf<LoginFailure?>(null)
     /** The one-time setup screen (permissions, battery) once the account is in place. */
     private var setupNeeded by mutableStateOf(false)
     /** The music account was chosen (before any sign-in on a new install; see [com.music.spotui.ui.screens.Onboarding]). */
@@ -166,14 +172,52 @@ class MainActivity : AppCompatActivity() {
                         // error with Try again, never a page that stays blank): over whatever is under it.
                         if (showingLogin) {
                             val load by MyspotiRuntime.host.loginLoad.collectAsState()
+                            val failure by MyspotiRuntime.host.loginFailure.collectAsState()
+                            val cookieState by MyspotiRuntime.host.cookieState.collectAsState()
+                            val checkingCookie = cookieState == CookieImportState.Checking
+                            androidx.compose.runtime.LaunchedEffect(failure) { if (failure != null) cookieDialog = false }
+                            fun openCookieLogin(notice: LoginFailure?) {
+                                MyspotiRuntime.host.clearLoginFailure()
+                                cookieDialogNotice = notice
+                                cookieDialog = true
+                            }
+                            fun retrySignIn() {
+                                MyspotiRuntime.host.clearLoginFailure()
+                                if (loginProblem) {
+                                    // The cookies may still be good; the player just did not start.
+                                    loginProblem = false
+                                    MyspotiRuntime.host.openLogin()
+                                } else {
+                                    // A failed or half-finished flow is what Spotify answers "Something
+                                    // went wrong" to: start again from nothing.
+                                    MyspotiRuntime.host.retryLogin()
+                                }
+                            }
                             when {
-                                load == LoginLoad.FAILED || loginProblem -> LoginProblemScreen(onRetry = {
-                                    if (load == LoginLoad.FAILED) MyspotiRuntime.host.retryLogin()
-                                    else { loginProblem = false; MyspotiRuntime.host.openLogin() }
-                                })
-                                load == LoginLoad.LOADING -> ConnectingScreen()
+                                load == LoginLoad.FAILED || loginProblem -> LoginProblemScreen(
+                                    onRetry = { retrySignIn() },
+                                    onUseCookie = { openCookieLogin(null) },
+                                )
+                                load == LoginLoad.LOADING || checkingCookie -> ConnectingScreen()
                                 // On Spotify's page itself: a way to a diagnostic report (the settings are out of reach).
-                                else -> com.music.spotui.ui.components.LoginHelpButton()
+                                else -> com.music.spotui.ui.components.LoginHelpButton(onUseCookie = { openCookieLogin(null) })
+                            }
+                            if (cookieDialog) {
+                                com.music.spotui.ui.components.CookieLoginDialog(
+                                    checking = checkingCookie,
+                                    notice = cookieDialogNotice,
+                                    onDismiss = {
+                                        if (!checkingCookie) { cookieDialog = false; cookieDialogNotice = null }
+                                    },
+                                    onSubmit = { raw -> MyspotiRuntime.host.importCookie(raw) },
+                                )
+                            } else failure?.let { reason ->
+                                com.music.spotui.ui.components.LoginFailureDialog(
+                                    reason = reason,
+                                    onUseCookie = { openCookieLogin(reason) },
+                                    onRetry = { retrySignIn() },
+                                    onDismiss = { MyspotiRuntime.host.clearLoginFailure() },
+                                )
                             }
                         }
                         // Existing users, once, right after the update: the new look, live. Never after the
@@ -437,6 +481,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Spotify's login page, full screen, until the Web Player comes back signed in. */
     private fun showLogin() {
+        MyspotiRuntime.host.clearLoginFailure()
+        cookieDialog = false
+        cookieDialogNotice = null
         showingLogin = true
         MyspotiRuntime.host.attach(root, visible = true)
         MyspotiRuntime.host.openLogin()
@@ -445,6 +492,9 @@ class MainActivity : AppCompatActivity() {
     private fun hideLogin() {
         showingLogin = false
         loginProblem = false
+        cookieDialog = false
+        cookieDialogNotice = null
+        MyspotiRuntime.host.clearLoginFailure()
         MyspotiRuntime.host.attach(root, visible = false)
     }
 
@@ -459,12 +509,17 @@ class MainActivity : AppCompatActivity() {
         // Another door already started the screens over: this activity is on its way out.
         if (isFinishing) return
         loginProblem = false
+        // A cookie import is only kept once the real session proves it: promote it here.
+        val cookieAccepted = MyspotiRuntime.host.confirmCookieLogin()
+        if (cookieAccepted) android.widget.Toast.makeText(this, R.string.login_cookie_accepted, android.widget.Toast.LENGTH_SHORT).show()
         if (com.music.spotui.di.SessionActions.signedOut.value || com.music.spotui.di.SessionActions.switching.value) {
             // Signed in again after a logout or an account switch, maybe as someone else: start the
             // screens over (a new activity also drops their view models).
             com.music.spotui.di.SessionActions.signedIn()
             prefs.edit().putBoolean("LoggedIn", true).apply()
             MyspotiRuntime.host.flushCookies()
+            cookieDialog = false
+            cookieDialogNotice = null
             MyspotiRuntime.host.attach(root, visible = false)
             startActivity(Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
@@ -493,6 +548,9 @@ class MainActivity : AppCompatActivity() {
             com.music.spotui.di.SessionActions.signedOut.collect { out ->
                 if (out && signedIn) {
                     signedIn = false
+                    loginProblem = false
+                    cookieDialog = false
+                    cookieDialogNotice = null
                     showingLogin = true
                     MyspotiRuntime.host.attach(root, visible = true)
                 }
@@ -513,6 +571,8 @@ class MainActivity : AppCompatActivity() {
                 signedIn = false
                 showingLogin = false
                 loginProblem = false
+                cookieDialog = false
+                cookieDialogNotice = null
                 connecting = true
                 MyspotiRuntime.host.attach(root, visible = false)
                 loginWait?.cancel()
@@ -555,6 +615,16 @@ class MainActivity : AppCompatActivity() {
             MyspotiRuntime.host.url.collect { url ->
                 val backOnPlayer = url.startsWith("https://open.spotify.com") && !url.contains("/login")
                 if (!(showingLogin && backOnPlayer)) {
+                    // Checking an imported cookie and Spotify sent the page to its sign-in instead:
+                    // the cookie was not accepted. Roll it back and say so over the sign-in page.
+                    if (showingLogin && MyspotiRuntime.host.cookieImporting && MyspotiRuntime.host.loginRequired.value) {
+                        loginWait?.cancel()
+                        connecting = false
+                        MyspotiRuntime.host.rejectCookieLogin()
+                        MyspotiRuntime.host.openLogin()
+                        MyspotiRuntime.host.noteLoginFailure(LoginFailure.COOKIE_REJECTED)
+                        return@collect
+                    }
                     // Spotify sent the page to its sign-in again while the waiting screen covered it: the
                     // wait is over and the page is shown. It stayed hidden, with the loading screen on, until
                     // the old wait ran out and reloaded the sign-in page under the user.
@@ -603,11 +673,20 @@ class MainActivity : AppCompatActivity() {
                         // back here (the cookies are good), minute after minute: the reported loop.
                         Logbook.log("no session after ${wait.elapsedMs / 1000} s: the player never became ready (waited ${wait.waitedMs / 1000} s with it ready)")
                         loginProblem = true
+                        if (MyspotiRuntime.host.cookieImporting) {
+                            MyspotiRuntime.host.rejectCookieLogin()
+                            MyspotiRuntime.host.noteLoginFailure(LoginFailure.COOKIE_UNVERIFIED)
+                        } else {
+                            MyspotiRuntime.host.noteLoginFailure(LoginFailure.NOT_SIGNED_IN)
+                        }
                     } else {
                         Logbook.log("no session ${SESSION_WAIT_MS / 1000} s after the player came back: sign-in page restored")
                         // The page may now be the anonymous player: send it back to the e-mail step so the
                         // user is not left where nothing plays.
+                        val cookieFailed = MyspotiRuntime.host.cookieImporting
+                        if (cookieFailed) MyspotiRuntime.host.rejectCookieLogin()
                         if (!showingLogin) showLogin() else MyspotiRuntime.host.openLogin()
+                        MyspotiRuntime.host.noteLoginFailure(if (cookieFailed) LoginFailure.COOKIE_REJECTED else LoginFailure.NOT_SIGNED_IN)
                     }
                 }
             }
@@ -742,7 +821,7 @@ private fun ConnectingScreen() {
 
 /** The sign-in page did not come (or the player did not start after it): what happened, and a way to go again. */
 @androidx.compose.runtime.Composable
-private fun LoginProblemScreen(onRetry: () -> Unit) {
+private fun LoginProblemScreen(onRetry: () -> Unit, onUseCookie: () -> Unit) {
     Column(
         Modifier.fillMaxSize().background(com.music.spotui.ui.theme.AppBackground).systemBarsPadding().padding(28.dp),
         verticalArrangement = Arrangement.Center,
@@ -759,6 +838,14 @@ private fun LoginProblemScreen(onRetry: () -> Unit) {
         ) {
             Text(stringResource(R.string.retry_button), color = Color.Black, fontFamily = com.music.spotui.ui.theme.AppSans,
                 fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(top = 12.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50))
+                .background(com.music.spotui.ui.theme.AppText.copy(alpha = 0.10f)).clickable(onClick = onUseCookie),
+        ) {
+            Text(stringResource(R.string.login_use_cookie), color = com.music.spotui.ui.theme.AppText,
+                fontFamily = com.music.spotui.ui.theme.AppSans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
         com.music.spotui.ui.components.LoginReportLink(Modifier.padding(top = 12.dp))
     }

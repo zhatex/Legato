@@ -90,6 +90,9 @@ New versions are offered inside the app: one tap downloads and installs them.
 **Is it safe for my account?**
 MySpot talks to Spotify the same way the Web Player does, and you sign in on Spotify's own page. Ads play as Spotify sends them. See the [disclaimer](#disclaimer).
 
+**Spotify's sign-in page fails (“Something went wrong”, Google is blocked, or it never finishes). What can I do?**
+MySpot detects the failure and offers **Use Spotify cookie** instead. On a computer, sign in at [open.spotify.com](https://open.spotify.com), open Developer tools (F12) → Application/Storage → Cookies → `https://open.spotify.com`, copy the **Value** of the `sp_dc` cookie, and paste it into MySpot. MySpot tests the cookie by loading the real Spotify session: a wrong or expired cookie is removed automatically, and a valid one is kept. The `sp_dc` cookie is a live session credential — treat it like your password, never share it, and sign out of that browser only after you no longer need the cookie. This is a workaround for Spotify's broken embedded-browser login, not a bypass of Spotify authentication.
+
 **Spotify refused to play a song. What can I do?**
 Some new or free accounts are refused by Spotify. Go to Settings → **Export a diagnostic report** and attach it to a [GitHub issue](https://github.com/zhatex/Myspot/issues). The report contains the app's recent log and your phone model, never your password or login tokens.
 
@@ -113,7 +116,7 @@ Release APKs (signed with your own key in `base/keystore/keystore.properties`):
 
 ```bash
 cd base
-./gradlew assembleRelease collectApks -PappVersionName=1.0.0 -PappVersionCode=100
+./gradlew assembleRelease collectApks -PappVersionName=1.0.1 -PappVersionCode=201
 ```
 
 Last.fm scrobbling needs API credentials from [last.fm/api/account/create](https://www.last.fm/api/account/create); pass them as `-PlastfmApiKey=… -PlastfmSecret=…` (or `LASTFM_API_KEY` / `LASTFM_SECRET` environment variables / repository secrets). Without them Last.fm is hidden and ListenBrainz still works.

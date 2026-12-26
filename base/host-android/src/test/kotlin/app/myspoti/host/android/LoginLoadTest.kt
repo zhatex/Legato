@@ -46,6 +46,14 @@ class LoginLoadTest {
         assertFalse(LoginLoad.isSpotifyAccounts(null))
     }
 
+    @Test fun `the page's failure marker is read from the page answer`() {
+        assertEquals(LoginLoad.FAILURE_GENERIC, LoginLoad.pageFailure("2"))
+        assertEquals(LoginLoad.FAILURE_GOOGLE, LoginLoad.pageFailure("\"1\""))
+        assertEquals(LoginLoad.FAILURE_NONE, LoginLoad.pageFailure("0"))
+        assertEquals(LoginLoad.FAILURE_NONE, LoginLoad.pageFailure("null"))
+        assertEquals(LoginLoad.FAILURE_NONE, LoginLoad.pageFailure(null))
+    }
+
     @Test fun `the page's answer says whether it painted`() {
         assertTrue(LoginLoad.painted("42"))
         assertTrue(LoginLoad.painted("\"7\""))

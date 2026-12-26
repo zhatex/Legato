@@ -43,6 +43,25 @@ enum class LoginLoad {
         /** [PAINT_JS]'s answer as evaluateJavascript hands it back ("42", "0", "null"). */
         fun painted(answer: String?): Boolean = (answer?.trim()?.trim('"')?.toDoubleOrNull() ?: 0.0) > 0.0
 
+        /**
+         * Read in the sign-in page while it is shown: Spotify's "Oops! Something went wrong" after
+         * the e-mail step, or Google's embedded-browser block. Returns 1 for Google's block, 2 for
+         * Spotify's own error, 0 when the page shows no known failure. Only visible text is read.
+         */
+        const val FAILURE_JS = "(function(){var b=document.body;if(!b)return 0;" +
+            "var t=(b.innerText||'').toLowerCase();" +
+            "if(t.indexOf('browser or app may not be secure')>=0)return 1;" +
+            "if(t.indexOf('something went wrong')>=0)return 2;" +
+            "if(t.indexOf('sign you in')>=0&&(t.indexOf('couldn')>=0||t.indexOf('unable')>=0))return 2;" +
+            "return 0})()"
+
+        const val FAILURE_NONE = 0
+        const val FAILURE_GOOGLE = 1
+        const val FAILURE_GENERIC = 2
+
+        /** [FAILURE_JS]'s answer as evaluateJavascript hands it back ("2", "\"1\"", "0", "null"). */
+        fun pageFailure(answer: String?): Int = answer?.trim()?.trim('"')?.toIntOrNull() ?: FAILURE_NONE
+
         /** [probes] empty looks so far at this page; [reloaded]: it was already loaded again once. */
         fun blank(probes: Int, reloaded: Boolean): Blank = when {
             probes < RELOAD_AFTER -> Blank.WAIT
