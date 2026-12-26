@@ -158,15 +158,16 @@ class SpotifyPlayerCharacterizationTest {
         }
     }
 
-    /** Ads play as Spotify sends them: the break is waited for, nothing is muted, skipped or reloaded. */
-    @Test fun `an ad plays to its end, untouched`() = time.test {
+    /** An ad is muted and the page's ad managers are switched off; a muted ad that plays is got past. */
+    @Test fun `an ad is muted and its ad managers switched off, then the song after it plays`() = time.test {
         reloadingHost()
         adBreak()
-        delay(6_000)
-        assertTrue(player.adPlaying.value)
+        waitFor("ad muted") { sent("media.mute").any { "\"on\":true" in it.second } }
+        waitFor("ad managers switched off") { sent("ads.off").isNotEmpty() }
+        waitFor("song after the ad asked for") { sent("player.play").isNotEmpty() }
         assertEquals(0, reloads)
-        assertTrue(sent("player.play").isEmpty() && sent("player.next").isEmpty() && sent("queue.skipTo").isEmpty(), "${host.calls.map { it.first }}")
-        assertTrue(host.calls.none { it.first.startsWith("ads.") || it.first == "media.mute" }, "${host.calls.map { it.first }}")
+        assertTrue(sent("player.play").single().second.contains("spotify:track:B"), "${host.calls.map { it.first to it.second }}")
+        assertTrue(sent("media.mute").none { "\"on\":false" in it.second }, "still muted while the ad is on: ${host.calls.map { it.first to it.second }}")
     }
 
     @Test fun `a pick then a pause during an ad that ends by itself plays nothing, the resume plays the pick once`() = time.test {

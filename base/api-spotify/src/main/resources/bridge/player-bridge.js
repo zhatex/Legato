@@ -231,13 +231,14 @@
   // and keeps playback going.
   const SILENT = 0.001;
 
-  // Holds an element unheard while the page is quiet: the page sets its own volume again (a new
-  // song, its fade-in, a Spotify Connect volume), and a one-off set left it heard until the next
-  // set two seconds later. The host's document-start hook puts the
-  // same guard on every element from its first play (window.__mspSilence); this one is the fallback.
+  // Holds an element unheard while the page is quiet (the listen-sync mirror, "media.quiet") or
+  // while an ad is muted ("media.mute"): the page sets its own volume again (a new song, its
+  // fade-in, a Spotify Connect volume), and a one-off set left it heard until the next set two
+  // seconds later. The host's document-start hook puts the same guard on every element from its
+  // first play (window.__mspSilence); this one is the fallback.
   const silence = window.__mspSilence || (el => {
     if (el.__mspGuard) return;
-    el.__mspGuard = () => { if (window.__mspQuiet && !el.muted && el.volume > SILENT) el.volume = SILENT; };
+    el.__mspGuard = () => { if ((window.__mspMuted || window.__mspQuiet) && !el.muted && el.volume > SILENT) el.volume = SILENT; };
     el.addEventListener('volumechange', el.__mspGuard);
     el.addEventListener('playing', el.__mspGuard);
   });
@@ -343,8 +344,49 @@
     return services;
   };
 
+  // The page's own ad managers switched off for the life of the page. This does not stop audio
+  // ads: Spotify's server puts those in the queue itself, and those are left out by the host
+  // (AdBlock.withoutAds) and muted/skipped by the player if one still becomes current.
+  let adsLatched = false;
+  const adsOff = () => {
+    // A Premium account (the host sets window.__mspKeepAds from its AccountPlan): no ads to turn
+    // off, and the page's own ad managers are left as they are.
+    if (window.__mspKeepAds) return 'kept (Premium)';
+    if (!services) return 'not ready';
+    if (adsLatched) return 'already off';
+    let audio = null;
+    try { audio = services.resolve('AdManagers').audio; } catch (e) { return 'unresolved'; }
+    if (!audio) return 'no ad manager';
+    const done = [];
+    for (const [label, mgr] of [['audio', audio], ['inStream', audio.inStreamApi]]) {
+      if (!mgr) continue;
+      try {
+        if (typeof mgr.disable === 'function') { mgr.disable(); done.push(label); }
+        // The page's own `enable` is replaced on the instance: it can only ever answer "not on".
+        if (typeof mgr.enable === 'function') {
+          Object.defineProperty(mgr, 'enable', { value: () => false, writable: true, configurable: true });
+        }
+        if ('enabled' in mgr) mgr.enabled = false;
+      } catch (e) { /* already off */ }
+    }
+    return done.length ? (adsLatched = true, done.join(',')) : 'nothing to disable';
+  };
+
+  // Asks the in-stream ad manager to end its break. Kept for diagnosis only: on a real ad whose
+  // audio was refused it did nothing, the server holds the ad ("ad_disallow").
+  const adsSkip = () => {
+    if (!services) return 'not ready';
+    try {
+      const api = services.resolve('AdManagers').audio.inStreamApi;
+      if (api && typeof api.skipToNext === 'function') { api.skipToNext(); return 'inStream.skipToNext'; }
+    } catch (e) { return 'failed: ' + e; }
+    return 'no lever';
+  };
+
   const commands = {
     'bridge.version': () => VERSION,
+    'ads.off': () => adsOff(),
+    'ads.skip': () => adsSkip(),
 
     'player.state': () => mapState(need().player.getState()),
     'player.queue': () => mapQueue(need().player.getQueue()),
@@ -425,7 +467,25 @@
       for (const el of els) {
         silence(el);
         el.muted = false;
-        el.volume = a.on ? SILENT : (player && el === player._player ? ownLevel(player) : 1);
+        el.volume = (a.on || window.__mspMuted) ? SILENT : (player && el === player._player ? ownLevel(player) : 1);
+      }
+      return els.size;
+    },
+
+    // Mutes the page's own media elements for an ad, whatever Spotify Connect says about the
+    // volume. Elements are known from the host's document-start hook (window.__mspMedia), or
+    // found in the document. {on} -> how many elements were set. Never `muted`, never volume 0:
+    // Chromium pauses a hidden page's media that starts muted (see SILENT). The listen-sync
+    // mirror's own hush ("media.quiet") keeps the upper hand when the ad's mute ends.
+    'media.mute': async a => {
+      cancelFade();
+      window.__mspMuted = !!a.on;
+      const player = await localPlayer().catch(() => null);
+      const els = new Set([...(window.__mspMedia || []), ...document.querySelectorAll('audio, video'), ...await playerMedia()]);
+      for (const el of els) {
+        silence(el);
+        el.muted = false;
+        el.volume = (a.on || window.__mspQuiet) ? SILENT : (player && el === player._player ? ownLevel(player) : 1);
       }
       return els.size;
     },
@@ -597,6 +657,8 @@
   // Inside one of the app's own commands (see traceSkips).
   let calling = 0;
   const call = async (id, method, args) => {
+    // Ads off from the first moment: a break queued before the bridge attached never starts.
+    try { adsOff(); } catch (e) { /* no service yet */ }
     try {
       const fn = commands[method];
       if (!fn) throw new Error(`unknown method ${method}`);
@@ -619,6 +681,7 @@
   const pushState = () => {
     if (!services) return;
     const state = mapState(services.player.getState());
+    if (state && state.track && state.track.kind === 'ad') { try { adsOff(); } catch (e) { /* no service */ } }
     const json = JSON.stringify(state);
     if (json === lastState) return;
     lastState = json;
@@ -717,7 +780,7 @@
     pushState();
   };
 
-  window.Myspoti = { version: VERSION, call, announce, methods: Object.keys(commands) };
+  window.Myspoti = { version: VERSION, call, announce, adsOff, adsSkip, methods: Object.keys(commands) };
 
   // The page's own UI is never seen. On the home page a song change redraws ~7000 nodes and
   // ~190 images, which held the main thread for ~1 s and delayed the next song's sound; the

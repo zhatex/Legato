@@ -29,13 +29,16 @@ class AdBlockTest {
         assertFalse(AdBlock.activeFor(elsewhere = true, activeId = "speaker", chosenId = "speaker", jamMember = false, premium = true))
     }
 
-    @Test fun `while the blocker is off the page is refused nothing, ads and trackers alike`() {
-        assertFalse(AdBlock.active.value)
-        assertFalse(AdBlock.isBlocked(adAudio))
-        assertFalse(AdBlock.isBlocked("https://pubads.g.doubleclick.net/gampad/ads?x=1"))
-        assertFalse(AdBlock.isBlocked(tracker))
-        assertFalse(AdBlock.isBlocked("https://www.google-analytics.com/collect"))
-        assertFalse(AdBlock.isBlocked("https://open.spotifycdn.com/cdn/js/retargeting-pixels.4c1d.js"))
+    @Test fun `on a free or unknown account the page is refused the ad hosts and the trackers`() {
+        for (plan in listOf(null, false)) {
+            AccountPlan.set(plan)
+            assertFalse(AdBlock.active.value)
+            assertTrue(AdBlock.isBlocked(adAudio), "$plan")
+            assertTrue(AdBlock.isBlocked("https://pubads.g.doubleclick.net/gampad/ads?x=1"), "$plan")
+            assertTrue(AdBlock.isBlocked(tracker), "$plan")
+            assertTrue(AdBlock.isBlocked("https://www.google-analytics.com/collect"), "$plan")
+            assertTrue(AdBlock.isBlocked("https://open.spotifycdn.com/cdn/js/retargeting-pixels.4c1d.js"), "$plan")
+        }
     }
 
     @Test fun `while it acts the ad hosts and paths of the list are refused`() {
@@ -66,12 +69,14 @@ class AdBlockTest {
         assertFalse(AdBlock.isBlocked("https://notadxcel.com/a.mp3"))
     }
 
-    @Test fun `a Premium account never turns it on`() {
+    @Test fun `a Premium account never turns it on, and only the trackers stay refused`() {
         AccountPlan.set(true)
         AdBlock.setActive(true)
         assertFalse(AdBlock.active.value)
         assertFalse(AdBlock.isBlocked(adAudio))
-        assertFalse(AdBlock.isBlocked(tracker))
+        assertFalse(AdBlock.isBlocked("https://pubads.g.doubleclick.net/gampad/ads?x=1"))
+        assertTrue(AdBlock.isBlocked(tracker))
+        assertTrue(AdBlock.isBlocked("https://www.google-analytics.com/collect"))
     }
 
     @Test fun `the EasyPrivacy path rule refuses the retargeting script only`() {
@@ -112,9 +117,11 @@ class AdBlockTest {
     }
 
     @Test
-    fun `bridge script is bundled, without the page's ad switches`() {
+    fun `bridge script is bundled, with the page's ad switches and mute`() {
         assertTrue(BridgeScript.source.contains("window.Myspoti"))
-        assertFalse("AdManagers" in BridgeScript.source)
-        assertFalse("'media.mute'" in BridgeScript.source)
+        assertTrue("AdManagers" in BridgeScript.source)
+        assertTrue("'media.mute'" in BridgeScript.source)
+        assertTrue("'ads.off'" in BridgeScript.source)
+        assertTrue("window.__mspKeepAds) return 'kept (Premium)';" in BridgeScript.source)
     }
 }

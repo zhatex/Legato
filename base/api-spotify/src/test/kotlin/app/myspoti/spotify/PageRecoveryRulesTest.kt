@@ -48,4 +48,15 @@ class PageRecoveryRulesTest {
         assertEquals(listOf("t:c"), PageRecoveryRules.requeued(q, playing = "t:a", has = listOf("t:b", "t:b")))
         assertEquals(listOf("t:b", "t:b", "t:c"), PageRecoveryRules.requeued(q, playing = "t:a", has = emptyList()))
     }
+
+    @Test fun aStuckAdIsGotPastByTheNextSongThenReloaded() {
+        // A muted ad that plays: the next song first; a refused ad: reload, then skip a couple of times, then reload.
+        assertEquals(PageRecoveryRules.Stuck.NEXT, PageRecoveryRules.stuck(attempt = 1, playing = true, mirrored = false))
+        assertEquals(PageRecoveryRules.Stuck.RELOAD, PageRecoveryRules.stuck(attempt = 1, playing = false, mirrored = false))
+        assertEquals(PageRecoveryRules.Stuck.NEXT, PageRecoveryRules.stuck(attempt = 2, playing = false, mirrored = false))
+        assertEquals(PageRecoveryRules.Stuck.NEXT, PageRecoveryRules.stuck(attempt = 3, playing = false, mirrored = false))
+        assertEquals(PageRecoveryRules.Stuck.RELOAD, PageRecoveryRules.stuck(attempt = 4, playing = false, mirrored = false))
+        // A page that only mirrors is reloaded with nothing resumed.
+        assertEquals(PageRecoveryRules.Stuck.RELOAD_ONLY, PageRecoveryRules.stuck(attempt = 1, playing = true, mirrored = true))
+    }
 }

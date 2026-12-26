@@ -1,6 +1,8 @@
 package app.myspoti.spotify
 
+import app.myspoti.api.NowPlaying
 import app.myspoti.api.Uri
+import app.myspoti.spotify.bridge.AdBlock
 
 /**
  * What [SpotifyPlayer] plays on a new page and around an ad, without the page.
@@ -13,12 +15,47 @@ import app.myspoti.api.Uri
  * page, next to the mirror's own song, and the ad's unmute made the page heard over the local player.
  */
 object PageRecoveryRules {
+    /** What is done about an ad stuck on the page. */
+    enum class Stuck {
+        /** Play the song after it (the page's own queue). */
+        NEXT,
+        /** Reload the page, then play on from the song before the ad. */
+        RELOAD,
+        /**
+         * Reload the page and play nothing there: the mirror plays its song again once the new
+         * page's device has joined.
+         */
+        RELOAD_ONLY,
+    }
+
+    /** The [attempt]-th try on a stuck ad; [playing]: a muted ad that plays (not refused). */
+    fun stuck(attempt: Int, playing: Boolean, mirrored: Boolean): Stuck = when {
+        mirrored -> Stuck.RELOAD_ONLY
+        SpotifyPlayer.adRecovery(attempt, playing) == "next" -> Stuck.NEXT
+        else -> Stuck.RELOAD
+    }
+
     /**
      * Whether a song played just before an ad (the ad came in its place) is kept to be played
      * again after the break. Not the mirror's: it sends the local player's song itself, which may
      * be another one by then.
      */
     fun keepsPickBeforeAd(mirrored: Boolean): Boolean = !mirrored
+
+    /** A mirror play this close to the start is the local player's new song; further in, it is a position to seek to. */
+    const val MIRROR_SKIP_MAX_MS = 1_500L
+
+    /**
+     * Whether a play the mirror sends is the step onto the song an ad is [due] before, the page
+     * being on the song that ad follows ([playing]): the local player's Next. Spotify sends a skip
+     * of that song, and a plain play of the next one, to the ad; only a skip within the page's
+     * queue gets past it.
+     */
+    fun mirrorSkipsPastAd(
+        mirrored: Boolean, due: AdBlock.AdAhead?, playing: NowPlaying?, trackUri: Uri?, positionMs: Long?,
+    ): Boolean =
+        mirrored && due != null && trackUri == due.nextUri && SpotifyPlayer.adDueFor(due, playing) &&
+            (positionMs ?: 0L) <= MIRROR_SKIP_MAX_MS
 
     /** What a page that is ready again plays. */
     enum class PageBack {

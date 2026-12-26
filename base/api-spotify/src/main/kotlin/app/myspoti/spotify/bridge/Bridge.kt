@@ -155,7 +155,7 @@ class Bridge(private val host: BridgeHost, scope: CoroutineScope, val clock: () 
         // re-announces only when the host is not ready (a page it thought it had lost).
         // The page's generation goes in with it: a call made for a page that went away is refused
         // by the next one (see [call]) instead of running there.
-        host.evaluate("window.__mspPage = $pagesGone; window.__mspReannounce = ${!_ready.value}; ${BridgeScript.source}")
+        host.evaluate("window.__mspPage = $pagesGone; window.__mspReannounce = ${!_ready.value}; window.__mspKeepAds = ${app.myspoti.spotify.AccountPlan.isPremium}; ${BridgeScript.source}")
     }
 
     /**
