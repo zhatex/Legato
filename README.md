@@ -93,6 +93,15 @@ MySpot talks to Spotify the same way the Web Player does, and you sign in on Spo
 **Spotify's sign-in page fails (“Something went wrong”, Google is blocked, or it never finishes). What can I do?**
 MySpot detects the failure and offers **Use Spotify cookie** instead. On a computer, sign in at [open.spotify.com](https://open.spotify.com), open Developer tools (F12) → Application/Storage → Cookies → `https://open.spotify.com`, copy the **Value** of the `sp_dc` cookie, and paste it into MySpot. MySpot tests the cookie by loading the real Spotify session: a wrong or expired cookie is removed automatically, and a valid one is kept. The `sp_dc` cookie is a live session credential — treat it like your password, never share it, and sign out of that browser only after you no longer need the cookie. This is a workaround for Spotify's broken embedded-browser login, not a bypass of Spotify authentication.
 
+**How do I switch to another Spotify account?**
+Open the profile sheet behind your avatar → **Accounts** → **Add account**, and sign in to the other account. Each account stays signed in in its own WebView profile. Tap an account in the list (or its **Switch account** row) and confirm to switch back; the app restarts on that account with its own downloads, history and settings. You can also remove an account from the list. Version 1.0.2 fixes account switches that dropped the account in use when its profile had not been saved yet or waited for the wrong token.
+
+**How do I connect YouTube Music?**
+Choose **Music account → YouTube Music** (in first-run setup or Settings) and sign in with your Google account. If Google blocks its sign-in page inside the app, a popup offers **Use cookies**: on a computer, sign in at [music.youtube.com](https://music.youtube.com), open Developer tools (F12) → Network, reload, select a `music.youtube.com` request, and copy the whole **Cookie** request header (including `SAPISID`, `SID` and the other cookies). Paste it into MySpot and tap **Connect**. MySpot verifies the cookies with YouTube Music before replacing the current session, keeps them on the phone, and signs out again from Settings. Treat the cookie like your password.
+
+**My Spotify account switch / YouTube Music sign-in still fails. What can I do?**
+Update to the latest release and, if needed, sign out of YouTube Music and reconnect with cookies. Report it with Settings → **Export a diagnostic report**; the report never includes your passwords or cookies.
+
 **Spotify refused to play a song. What can I do?**
 Some new or free accounts are refused by Spotify. Go to Settings → **Export a diagnostic report** and attach it to a [GitHub issue](https://github.com/zhatex/Myspot/issues). The report contains the app's recent log and your phone model, never your password or login tokens.
 
@@ -116,7 +125,7 @@ Release APKs (signed with your own key in `base/keystore/keystore.properties`):
 
 ```bash
 cd base
-./gradlew assembleRelease collectApks -PappVersionName=1.0.1 -PappVersionCode=201
+./gradlew assembleRelease collectApks -PappVersionName=1.0.2 -PappVersionCode=202
 ```
 
 Last.fm scrobbling needs API credentials from [last.fm/api/account/create](https://www.last.fm/api/account/create); pass them as `-PlastfmApiKey=… -PlastfmSecret=…` (or `LASTFM_API_KEY` / `LASTFM_SECRET` environment variables / repository secrets). Without them Last.fm is hidden and ListenBrainz still works.

@@ -11,9 +11,13 @@ import app.myspoti.host.android.Logbook
 import app.myspoti.host.android.MyspotiRuntime
 import app.myspoti.ytmusic.Ytm
 import app.myspoti.ytmusic.YtmAccount
+import app.myspoti.ytmusic.YtmCookies
 import com.music.spotui.data.preferences.AccountProviderPref
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
@@ -86,7 +90,60 @@ object YtmRuntime {
     fun signInFinished(ok: Boolean) {
         Logbook.log("ytmusic: sign-in ${if (ok) "done" else "left signed out"}")
         host.flush()
-        startIfChosen()
+        if (!ok) { startIfChosen(); return }
+        // The session cookies can be written a moment after the page reports its address: read them
+        // until they show up (a few tries), then open the page and refresh the sync.
+        MyspotiRuntime.scope.launch {
+            var signed = false
+            var tries = 0
+            while (!signed && tries < 6) {
+                signed = runCatching { account.refreshSignIn() }.getOrDefault(false)
+                if (!signed) { tries++; kotlinx.coroutines.delay(300) }
+            }
+            Logbook.log("ytmusic: sign-in cookies ${if (signed) "found" else "not found"}")
+            signedIn = signed
+            startIfChosen()
+        }
+    }
+
+    /**
+     * Connects YouTube Music with cookies copied from a signed-in desktop browser's music.youtube.com
+     * request (the Cookie header, including SAPISID). The header is verified with YouTube Music first,
+     * so a stale or incomplete paste leaves the current session untouched; once accepted it replaces
+     * this profile's cookies (persisted across restarts) and starts the page and sync on it.
+     */
+    suspend fun importCookies(raw: String): Boolean {
+        val cookies = YtmCookies.parse(raw) ?: return false
+        val accepted = try {
+            account.verifyHeader(YtmCookies.header(cookies))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+        if (!accepted) {
+            Logbook.log("ytmusic: pasted cookies refused")
+            return false
+        }
+        return withContext(Dispatchers.Main.immediate) {
+            try {
+                // The old account's cookies and web storage go first (the profile is YouTube Music's
+                // own with WebView profiles; without them clear() removes only YouTube/Google cookies).
+                host.clear()
+                val manager = host.cookies()
+                for ((name, value) in cookies) manager.setCookie(Ytm.ORIGIN, YtmCookies.install(name, value))
+                manager.flush()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logbook.log("ytmusic: cookies could not be installed (${e.javaClass.simpleName})")
+                return@withContext false
+            }
+            Logbook.log("ytmusic: connected with cookies (${cookies.size} cookies)")
+            signedIn = true
+            startIfChosen()
+            true
+        }
     }
 
     /** Signs out of YouTube Music on this phone: the sync stops, the session's cookies are deleted. */

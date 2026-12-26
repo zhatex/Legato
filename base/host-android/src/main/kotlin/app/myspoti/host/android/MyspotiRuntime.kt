@@ -229,8 +229,8 @@ object MyspotiRuntime {
      * one that leaves (its token, username, Jam) and its plan are forgotten, and the next one's plan
      * is asked for as soon as it is signed in.
      */
-    fun accountChanged() {
-        appContext?.let { spotify.http.useDeviceId(clientDeviceId(it, host.accounts.list.value.active)) }
+    fun accountChanged(profile: String? = null) {
+        appContext?.let { spotify.http.useDeviceId(clientDeviceId(it, profile ?: host.accounts.list.value.active)) }
         AccountPlan.set(null)
         planAskedAt = 0L
         scope.launch { spotify.forgetAccount() }

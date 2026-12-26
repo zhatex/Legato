@@ -60,9 +60,12 @@ data class AccountList(
         var n = next
         var name = "$PROFILE_PREFIX$n"
         while (accounts.any { it.profile == name } || name in doomed) { n++; name = "$PROFILE_PREFIX$n" }
+        // The account in use is kept in the list even if its profile was never recorded (an install
+        // whose first profile read did not finish): it stays something to come back to.
+        val kept = withActive()
         val list = copy(
             active = name,
-            accounts = touched(now) + SavedAccount(profile = name, usedAt = now),
+            accounts = kept.map { if (it.profile == active) it.copy(usedAt = now) else it } + SavedAccount(profile = name, usedAt = now),
             next = n + 1,
         )
         return list to name
@@ -71,16 +74,27 @@ data class AccountList(
     /** [profile] becomes the active one (unchanged when it is not kept here). */
     fun switchTo(profile: String, now: Long): AccountList {
         if (accounts.none { it.profile == profile }) return this
-        return copy(active = profile, accounts = touched(now).map { if (it.profile == profile) it.copy(usedAt = now) else it })
+        val kept = withActive()
+        return copy(
+            active = profile,
+            accounts = kept.map {
+                when (it.profile) {
+                    active, profile -> it.copy(usedAt = now)
+                    else -> it
+                }
+            },
+        )
     }
 
+    /** The active profile is in [accounts] (a new empty entry when it was never recorded). */
+    private fun withActive(): List<SavedAccount> =
+        if (accounts.any { it.profile == active }) accounts else accounts + SavedAccount(profile = active)
+
     /**
-     * [profile] is signed in as the account [key], named [name] with the picture [imageUrl]. The same
-     * account kept in another profile too (signed in twice through "Add account") is one account: the
-     * profile just signed in stays, the others are dropped and returned, for their data to be deleted.
+     * [profile] is signed in as [key] with [name] and [imageUrl], replacing its entry if it was known
+     * before under another key. Does not remove duplicates in other profiles (see [signedIn]).
      */
-    fun signedIn(profile: String, key: String, name: String?, imageUrl: String?, now: Long): Pair<AccountList, List<String>> {
-        val duplicates = accounts.filter { it.profile != profile && it.key == key }.map { it.profile }
+    fun remember(profile: String, key: String, name: String?, imageUrl: String?, now: Long): AccountList {
         val mine = accounts.firstOrNull { it.profile == profile }
         val updated = (mine ?: SavedAccount(profile = profile)).copy(
             key = key,
@@ -90,9 +104,19 @@ data class AccountList(
             premium = mine?.premium?.takeIf { mine.key == key },
             usedAt = if (profile == active) now else mine?.usedAt ?: 0L,
         )
-        val kept = (if (mine == null) accounts + updated else accounts.map { if (it.profile == profile) updated else it })
-            .filter { it.profile !in duplicates }
-        val list = copy(accounts = kept, doomed = doomed + duplicates.filter { it !in doomed })
+        return copy(accounts = if (mine == null) accounts + updated else accounts.map { if (it.profile == profile) updated else it })
+    }
+
+    /**
+     * [profile] is signed in as the account [key], named [name] with the picture [imageUrl]. The same
+     * account kept in another profile too (signed in twice through "Add account") is one account: the
+     * profile just signed in stays, the others are dropped and returned, for their data to be deleted.
+     */
+    fun signedIn(profile: String, key: String, name: String?, imageUrl: String?, now: Long): Pair<AccountList, List<String>> {
+        val duplicates = accounts.filter { it.profile != profile && it.key == key }.map { it.profile }
+        val remembered = remember(profile, key, name, imageUrl, now)
+        val kept = remembered.accounts.filter { it.profile !in duplicates }
+        val list = remembered.copy(accounts = kept, doomed = doomed + duplicates.filter { it !in doomed })
         return list to duplicates
     }
 

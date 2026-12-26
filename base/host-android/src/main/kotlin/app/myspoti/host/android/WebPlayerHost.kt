@@ -876,6 +876,9 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
 
     private fun moveTo(profileName: String, open: () -> Unit) = main.post {
         Logbook.log("account: page moved to another profile")
+        // A sign-in left open on the old page (back from an added account's) is not this page's:
+        // its clocks stop, and nothing reads "sign-in page" until the new page says so itself.
+        if (cookiePending) rollbackCookie()
         profile = profileName
         // Both said something of the account that leaves: when it signed in, and its language's root.
         roots.edit().remove(SIGNED_IN_KEY).remove(ROOT_KEY).apply()
@@ -883,9 +886,6 @@ class WebPlayerHost(private val context: Context) : BridgeHost {
         main.removeCallbacks(loadTimeout)
         mainFrameFailed = false
         pageFailures = 0
-        // A sign-in left open on the old page (back from an added account's) is not this page's:
-        // its clocks stop, and nothing reads "sign-in page" until the new page says so itself.
-        if (cookiePending) rollbackCookie()
         _cookieState.value = CookieImportState.Idle
         _loginFailure.value = null
         setLoginLoad(LoginLoad.NONE)

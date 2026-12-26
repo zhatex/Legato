@@ -921,6 +921,26 @@
     <string name="settings_ytm_sign_out">Sign out of YouTube Music</string>
     <string name="settings_ytm_sign_in_title">Sign in to YouTube Music</string>
     <string name="settings_ytm_sync_note">Plays are counted by YouTube Music\'s own web player, unheard. YouTube Music\'s apps cannot control it.</string>
+    <string name="settings_ytm_use_cookies">Use cookies</string>
+    <string name="settings_ytm_back_to_sign_in">Back to sign-in</string>
+    <string name="settings_ytm_connected">YouTube Music connected</string>
+    <string name="ytm_cookie_title">Connect YouTube Music with cookies</string>
+    <string name="ytm_cookie_intro">Google blocks its sign-in page inside many apps. If the page will not let you sign in, connect YouTube Music by pasting the cookies from a browser where you are already signed in.</string>
+    <string name="ytm_cookie_steps">1. On a computer, sign in at music.youtube.com in a browser.\n2. Open the browser developer tools (F12) → Network, reload the page, and select a music.youtube.com request (a youtubei request works).\n3. Under Request Headers, copy the whole Cookie value (it must include SAPISID, SID and the other cookies — copy everything, not just SAPISID).\n4. Paste it below and tap Connect.</string>
+    <string name="ytm_cookie_warning">Treat this cookie like your password: anyone with it can use your YouTube Music account. It is stored only on this phone and can be removed by signing out.</string>
+    <string name="ytm_cookie_field">Cookie header</string>
+    <string name="ytm_cookie_placeholder">SAPISID=…; SID=…; HSID=…; …</string>
+    <string name="ytm_cookie_paste">Paste from clipboard</string>
+    <string name="ytm_cookie_use">Connect</string>
+    <string name="ytm_cookie_cancel">Cancel</string>
+    <string name="ytm_cookie_invalid">Paste the Cookie header copied from a signed-in music.youtube.com request. It must include SAPISID and the other cookies.</string>
+    <string name="ytm_cookie_checking">Checking with YouTube Music…</string>
+    <string name="ytm_cookie_checking_detail">Installing the cookies and verifying the session. If it fails, the current session is left as it was.</string>
+    <string name="ytm_cookie_rejected">YouTube Music did not accept that cookie, or the session could not be verified. Copy the whole Cookie header from a signed-in music.youtube.com request and try again.</string>
+    <string name="ytm_login_blocked_title">Google blocked sign-in here</string>
+    <string name="ytm_login_blocked_detail">Google does not allow its sign-in page inside many apps. You can connect YouTube Music with cookies copied from a browser where you are already signed in.</string>
+    <string name="ytm_login_blocked_use_cookie">Use cookies</string>
+    <string name="ytm_login_blocked_not_now">Not now</string>
     <string name="settings_sign_in_close">Close</string>
     <string name="connect_after_ad">Moves to %1$s once the ad is over</string>
     <!-- Music videos -->

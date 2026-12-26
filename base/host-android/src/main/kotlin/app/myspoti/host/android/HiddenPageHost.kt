@@ -15,6 +15,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.ProfileStore
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.myspoti.web.PageHost
@@ -76,6 +77,42 @@ class HiddenPageHost(
     fun cookies(): CookieManager =
         if (multiProfile) ProfileStore.getInstance().getOrCreateProfile(profile).cookieManager else CookieManager.getInstance()
 
+    private val fingerprint: Fingerprint? by lazy { runCatching { Fingerprint.of(appContext) }.getOrNull() }
+
+    /**
+     * The same desktop browser identity Spotify's page uses (a Chrome user agent without Android
+     * WebView, matching client hints and no X-Requested-With): YouTube's site and Google's sign-in
+     * page both check them, and a WebView announcing itself gets the sign-in refused.
+     */
+    private fun applyBrowserIdentity(v: WebView) {
+        val fp = fingerprint
+        val ua = userAgent ?: fp?.userAgent
+        if (ua != null) v.settings.userAgentString = ua
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            runCatching { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(v.settings, emptySet()) }
+        }
+        if (fp != null && (userAgent == null || userAgent == fp.userAgent) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            runCatching {
+                val brands = fp.brands.map {
+                    androidx.webkit.UserAgentMetadata.BrandVersion.Builder()
+                        .setBrand(it.name).setMajorVersion(it.major).setFullVersion(it.fullVersion).build()
+                }
+                WebSettingsCompat.setUserAgentMetadata(v.settings, androidx.webkit.UserAgentMetadata.Builder()
+                    .setBrandVersionList(brands)
+                    .setFullVersion(fp.fullVersion)
+                    .setPlatform("Linux")
+                    .setPlatformVersion(fp.kernel)
+                    .setArchitecture("x86")
+                    .setBitness(64)
+                    .setMobile(false)
+                    .setModel("")
+                    .setWow64(false)
+                    .build())
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun create(): WebView = WebView(android.content.MutableContextWrapper(appContext)).apply {
         useProfile(this)
@@ -84,8 +121,8 @@ class HiddenPageHost(
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
-            userAgent?.let { userAgentString = it }
         }
+        applyBrowserIdentity(this)
         val web = this
         cookies().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
         channel = exposeChannel(this)
@@ -174,7 +211,8 @@ class HiddenPageHost(
                     val names = app.myspoti.web.parseCookieHeader(c.getCookie(url)).keys
                     val parent = host.split('.').takeLast(2).joinToString(".")
                     for (name in names) for (domain in listOf(null, ".$parent", host)) {
-                        c.setCookie(url, "$name=; Max-Age=0; Path=/" + (domain?.let { "; Domain=$it" } ?: ""))
+                        // Secure is required to set/delete __Secure- prefixed cookies.
+                        c.setCookie(url, "$name=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Secure" + (domain?.let { "; Domain=$it" } ?: ""))
                     }
                 }
                 c.flush()
@@ -214,32 +252,96 @@ class HiddenPageHost(
      * A WebView of the provider's official sign-in ([signInUrl]) on the same profile, for the user to
      * sign in themself. [done] is told once the flow comes back to the provider's site ([finished])
      * with whether the session holds an account then ([signedIn], from the cookies of [origin]).
-     * The view uses the WebView's own user agent, as the sign-in apps of this kind do.
+     * It uses the desktop browser identity the hidden page uses (a Chrome user agent, matching
+     * client hints, no X-Requested-With): Google refuses its sign-in in a WebView announcing itself.
+     * When Google's page instead says the browser is not secure ([onBlocked]), the caller can offer
+     * the cookie way in without waiting for the user to guess what happened.
      */
     @SuppressLint("SetJavaScriptEnabled")
-    fun signInView(activity: Context, signInUrl: String, finished: (String) -> Boolean, signedIn: (String?) -> Boolean, done: (Boolean) -> Unit): WebView =
-        WebView(activity).apply {
-            useProfile(this)
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            val web = this
-            cookies().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
-            var reported = false
-            webViewClient = object : WebViewClient() {
-                override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-                    if (reported || !finished(url)) return
-                    reported = true
-                    val c = cookies()
-                    c.flush()
-                    // Never logged: the cookies are the account's session.
-                    done(signedIn(c.getCookie(origin)))
-                }
-            }
-            loadUrl(signInUrl)
+    fun signInView(
+        activity: Context,
+        signInUrl: String,
+        finished: (String) -> Boolean,
+        signedIn: (String?) -> Boolean,
+        onBlocked: (() -> Unit)? = null,
+        done: (Boolean) -> Unit,
+    ): WebView = WebView(activity).apply {
+        useProfile(this)
+        settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
         }
+        applyBrowserIdentity(this)
+        val web = this
+        cookies().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(web, true) }
+        var reported = false
+        var blockedNotified = false
+        lateinit var blockCheck: Runnable
+        fun reportDone(url: String?) {
+            if (reported || url == null || !finished(url)) return
+            reported = true
+            web.removeCallbacks(blockCheck)
+            val c = cookies()
+            c.flush()
+            // Never logged: the cookies are the account's session.
+            done(signedIn(c.getCookie(origin)))
+        }
+        blockCheck = object : Runnable {
+            override fun run() {
+                if (reported || blockedNotified || web.windowToken == null) return
+                runCatching {
+                    web.evaluateJavascript(SIGN_IN_BLOCK_JS) { answer ->
+                        val blocked = answer?.trim()?.trim('"')?.toIntOrNull() == 1
+                        if (blocked) {
+                            if (!reported && !blockedNotified && web.windowToken != null) {
+                                blockedNotified = true
+                                onBlocked?.invoke()
+                            }
+                        } else if (!reported && !blockedNotified && web.windowToken != null) {
+                            web.postDelayed(blockCheck, BLOCK_CHECK_MS)
+                        }
+                    }
+                }.onFailure { if (!reported && !blockedNotified && web.windowToken != null) web.postDelayed(blockCheck, BLOCK_CHECK_MS) }
+            }
+        }
+        webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                view.removeCallbacks(blockCheck)
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+                if (finished(url)) reportDone(url)
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                if (finished(url)) { reportDone(url); return }
+                if (reported || blockedNotified) return
+                view.removeCallbacks(blockCheck)
+                view.postDelayed(blockCheck, BLOCK_CHECK_MS)
+            }
+        }
+        loadUrl(signInUrl)
+    }
 
     companion object {
         private const val CHANNEL = "MyspotiHost"
+        private const val BLOCK_CHECK_MS = 1_200L
+
+        /** Google's "browser or app may not be secure" / "couldn't sign you in" refusal page, in its body text. */
+        private val SIGN_IN_BLOCK_JS = """
+            (() => {
+              const b = document.body;
+              if (!b) return 0;
+              const t = (b.innerText || '').toLowerCase();
+              if (t.indexOf('browser or app may not be secure') >= 0) return 1;
+              if (t.indexOf("couldn't sign you in") >= 0) return 1;
+              if (t.indexOf("couldn\u2019t sign you in") >= 0) return 1;
+              if (t.indexOf('try using a different browser') >= 0) return 1;
+              return 0;
+            })();
+        """.trimIndent()
 
         /**
          * At the start of each document, before the page's own scripts: every media element is held at

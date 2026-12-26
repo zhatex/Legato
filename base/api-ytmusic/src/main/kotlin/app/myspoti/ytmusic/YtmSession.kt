@@ -7,6 +7,10 @@
 package app.myspoti.ytmusic
 
 import app.myspoti.web.parseCookieHeader
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.security.MessageDigest
 
 /** YouTube Music's side of the account provider: its key, its ids, its urls, its session. */
@@ -43,6 +47,28 @@ object Ytm {
     }
 
     fun signedIn(cookieHeader: String?): Boolean = sapisid(cookieHeader) != null
+
+    /**
+     * Whether an InnerTube answer was made on a signed-in session: its `responseContext` reports
+     * `logged_in = 1` in GFEEDBACK's tracking params (an anonymous answer says 0, even when a stale
+     * cookie was sent: the server then ignores the auth header and answers signed out).
+     */
+    fun loggedInResponse(body: JsonObject): Boolean {
+        val context = body["responseContext"] as? JsonObject ?: return false
+        val services = context["serviceTrackingParams"] as? JsonArray ?: return false
+        for (entry in services) {
+            val service = entry as? JsonObject ?: continue
+            if ((service["service"] as? JsonPrimitive)?.contentOrNull != "GFEEDBACK") continue
+            val params = service["params"] as? JsonArray ?: continue
+            for (p in params) {
+                val param = p as? JsonObject ?: continue
+                val key = (param["key"] as? JsonPrimitive)?.contentOrNull
+                val value = (param["value"] as? JsonPrimitive)?.contentOrNull
+                if (key == "logged_in" && value == "1") return true
+            }
+        }
+        return false
+    }
 
     /** `SAPISIDHASH <seconds>_<sha1("<seconds> <SAPISID> <origin>")>`, the web app's own auth header. */
     fun authorization(sapisid: String, nowSeconds: Long, origin: String = ORIGIN): String {

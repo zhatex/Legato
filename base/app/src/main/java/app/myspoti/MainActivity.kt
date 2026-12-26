@@ -512,6 +512,10 @@ class MainActivity : AppCompatActivity() {
         // A cookie import is only kept once the real session proves it: promote it here.
         val cookieAccepted = MyspotiRuntime.host.confirmCookieLogin()
         if (cookieAccepted) android.widget.Toast.makeText(this, R.string.login_cookie_accepted, android.widget.Toast.LENGTH_SHORT).show()
+        // Whose session this is, read now when not known (a session lost before may have been
+        // another account's): the likes kept for later and the downloads go by it. Started before
+        // the screens restart on a switch, so the new account's name and picture are kept too.
+        com.music.spotui.data.api.ProfileCache.ensure(applicationContext)
         if (com.music.spotui.di.SessionActions.signedOut.value || com.music.spotui.di.SessionActions.switching.value) {
             // Signed in again after a logout or an account switch, maybe as someone else: start the
             // screens over (a new activity also drops their view models).
@@ -526,9 +530,6 @@ class MainActivity : AppCompatActivity() {
             finish()
             return
         }
-        // Whose session this is, read now when not known (a session lost before may have been
-        // another account's): the likes kept for later and the downloads go by it.
-        com.music.spotui.data.api.ProfileCache.ensure(applicationContext)
         // The player reports ready on every page load: only a change is a session being established.
         if (!signedIn || showingLogin || connecting) {
             Logbook.log("session established: player shown")
@@ -586,8 +587,9 @@ class MainActivity : AppCompatActivity() {
                         val ready = MyspotiRuntime.spotify.ready.value
                         val answer = if (ready) runCatching { MyspotiRuntime.isSignedIn() } else null
                         if (answer?.getOrNull() == true) { sessionConfirmed(); return@launch }
-                        // An anonymous token: that account's session is gone.
-                        if (answer?.getOrNull() == false) break
+                        // An anonymous token right after "ready" is not final: the new page may still
+                        // be reading its session. Keep waiting for a user token (or the sign-in page)
+                        // until the wait runs out, instead of dropping the switched account at once.
                         kotlinx.coroutines.delay(500)
                         val now = android.os.SystemClock.elapsedRealtime()
                         wait.tick(now - last, lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED), MyspotiRuntime.spotify.ready.value)

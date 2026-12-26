@@ -56,6 +56,27 @@ class AccountsTest {
         assertEquals(list, list.switchTo("account-9", now = 50))
     }
 
+    @Test fun `the profile in use before an add is kept even when it was never recorded, and can be switched back to`() {
+        // A first sign-in whose profile read did not finish: the list has no entry for the default profile.
+        val (added, p) = AccountList().adding(now = 5)
+        assertEquals("account-1", p)
+        assertEquals(setOf(default, p), added.accounts.map { it.profile }.toSet())
+        val newSignedIn = added.signedIn(p, "k2", "Bo", null, now = 6).first
+        val back = newSignedIn.switchTo(default, now = 7)
+        assertEquals(default, back.active)
+        assertEquals(listOf(p), back.others.map { it.profile })
+        assertEquals(p, back.switchTo(p, now = 8).active)
+    }
+
+    @Test fun `remember keeps the name and plan of the same account when they are not passed again`() {
+        val saved = oneAccount().plan(default, true)
+        val again = saved.remember(default, "k1", null, null, now = 20)
+        assertEquals("Ana", again.current!!.name)
+        assertEquals("https://i/ana", again.current!!.imageUrl)
+        assertEquals(true, again.current!!.premium)
+        assertEquals(20, again.current!!.usedAt)
+    }
+
     @Test fun `the same account signed in twice is one account, in the profile just signed in`() {
         val (a, p) = oneAccount().adding(now = 20)
         val (list, dropped) = a.signedIn(p, "k1", "Ana", null, now = 30)

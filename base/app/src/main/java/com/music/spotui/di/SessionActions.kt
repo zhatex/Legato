@@ -45,10 +45,25 @@ object SessionActions {
      * or a removal, its listen history goes; otherwise (a switch) it is put aside under it too.
      * Extensions are the app's and keep running; their settings and the quality are the account's (ProfilePrefs).
      */
-    private fun leaveAccount(app: android.content.Context, forget: Boolean) {
+    private fun leaveAccount(app: android.content.Context, forget: Boolean, nextProfile: String? = null) {
+        val host = MyspotiRuntime.host
+        // The session cookies of the account that leaves are saved before the page moves on.
+        runCatching { host.flushCookies() }
         // This account's downloads go aside: the next account on the phone sees none of them.
         val account = com.music.spotui.data.api.ProfileCache.id
-        val key = account?.let { com.music.spotui.data.offline.OfflineAccounts.keyOf(it) } ?: MyspotiRuntime.host.accounts.list.value.current?.key
+        val key = account?.let { com.music.spotui.data.offline.OfflineAccounts.keyOf(it) } ?: host.accounts.list.value.current?.key
+        // Keep the account in use in the list even when its profile was never recorded (the very
+        // first sign-in whose profile read did not finish): otherwise adding or switching away lost
+        // the way back to it.
+        if (!forget && account != null) {
+            val name = com.music.spotui.data.api.ProfileCache.name
+            val image = com.music.spotui.data.api.ProfileCache.imageUrl
+            runCatching {
+                host.accounts.update {
+                    it.remember(host.profile, com.music.spotui.data.offline.OfflineAccounts.keyOf(account), name, image, System.currentTimeMillis())
+                }
+            }
+        }
         MyspotiRuntime.scope.launch {
             runCatching { com.music.spotui.data.offline.OfflineAccounts.park(app, account) }
                 .onFailure { Logbook.log("offline: sign-out park failed: ${it.message}") }
@@ -81,7 +96,7 @@ object SessionActions {
         else com.music.spotui.data.local.ListenHistory.park(key)
         AutoBrowser.clearSession()
         // The API's token, username and Jam, and the plan: the next account's are read.
-        MyspotiRuntime.accountChanged()
+        MyspotiRuntime.accountChanged(nextProfile)
     }
 
     /**
@@ -95,7 +110,9 @@ object SessionActions {
         val list = host.accounts.list.value
         if (profile == list.active || list.accounts.none { it.profile == profile }) return
         Logbook.log("account: switching to another account kept on the phone")
-        leaveAccount(context.applicationContext, forget = false)
+        // The move is posted on the main thread: the active profile (and with it the new account's
+        // client device id and settings) changes now, so the page rebuilt afterwards opens the target.
+        leaveAccount(context.applicationContext, forget = false, nextProfile = profile)
         _switching.value = true
         host.switchProfile(profile)
     }
@@ -108,6 +125,8 @@ object SessionActions {
         leaveAccount(context.applicationContext, forget = false)
         _signedOut.value = true
         host.addProfile()
+        // addProfile made the new profile active: its own client device id follows.
+        MyspotiRuntime.accountChanged()
     }
 
     /**
@@ -144,7 +163,7 @@ object SessionActions {
                 return
             }
             Logbook.log("account: removing the active account, the one used last takes over")
-            leaveAccount(context.applicationContext, forget = true)
+            leaveAccount(context.applicationContext, forget = true, nextProfile = next.profile)
             _switching.value = true
             host.switchProfile(next.profile)
         } else {
