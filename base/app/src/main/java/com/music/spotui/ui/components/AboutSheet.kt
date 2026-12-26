@@ -43,7 +43,7 @@ import com.music.spotui.data.api.SupportReminder
 import com.music.spotui.ui.theme.AppAccent
 import kotlinx.coroutines.launch
 
-private val repo get() = BuildConfig.UPDATE_REPO.ifBlank { "Kirisos-Guna/myspoti" }
+private val repo get() = BuildConfig.UPDATE_REPO.ifBlank { "zhatex/Myspot" }
 val REPO_URL get() = "https://github.com/$repo"
 
 private fun openUrl(context: Context, url: String) {
