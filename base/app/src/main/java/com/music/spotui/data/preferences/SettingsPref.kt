@@ -62,6 +62,22 @@ object LyricsRomanizationPref {
     }
 }
 
+/**
+ * Enlarged lyrics in the player (both looks): a larger type size for reading from a distance,
+ * toggled by the expand button over the lyrics. Tapping the same button again restores the
+ * normal size; the setting is remembered between songs and launches.
+ */
+object LyricsSizePref {
+    private const val KEY = "lyrics_enlarged"
+    var enlarged by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, false))
+        private set
+
+    fun set(c: Context, value: Boolean) {
+        enlarged = value
+        prefs(c).edit().putBoolean(KEY, value).apply()
+    }
+}
+
 /** The bottom bar: fading into the list (the default), or solid black. Read by the bar as state. */
 object SolidNavBar {
     private const val KEY = "solid_nav_bar"

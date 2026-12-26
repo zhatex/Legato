@@ -24,6 +24,9 @@ internal class RuntimeShaderCacheImpl : RuntimeShaderCache {
     private val runtimeShaders = mutableMapOf<String, RuntimeShader>()
 
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader {
+        // AGSL RuntimeShader is Android 13+; callers already gate on this, but never let an
+        // accidental call reach the API 33 constructor on an older phone.
+        if (!isRuntimeShaderSupported()) throw IllegalStateException("RuntimeShader needs Android 13")
         return runtimeShaders.getOrPut(key) { RuntimeShader(string) }
     }
 

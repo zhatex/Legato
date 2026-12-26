@@ -109,6 +109,26 @@ object EqualizerPref {
         }.apply()
     }
 
+    /**
+     * Applies an imported AutoEQ profile as the user's custom curve and turns the equalizer on,
+     * so the imported headphones sound at once. The ten bands and preamp are saved like a
+     * hand-made curve; the original parametric filters are not kept (see [AutoEqProfile.toTenBand]).
+     */
+    fun applyAutoEq(c: Context, profile: AutoEqProfile) {
+        val (g, pre) = profile.toTenBand()
+        customGains = g
+        customPreamp = pre
+        preset = EqPreset.CUSTOM
+        enabled = true
+        prefs(c).edit().apply {
+            g.forEachIndexed { i, v -> putFloat("gain$i", v) }
+            putFloat("preamp", pre)
+            putString("preset", EqPreset.CUSTOM.name)
+            putBoolean("enabled", true)
+        }.apply()
+        push()
+    }
+
     fun setSpeed(c: Context, value: Float) {
         speed = value.coerceIn(0.5f, 2f)
         prefs(c).edit().putFloat("speed", speed).apply()

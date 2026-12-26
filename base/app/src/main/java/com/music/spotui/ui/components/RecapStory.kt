@@ -276,7 +276,7 @@ object RecapPoster {
         }
         section(context.getString(R.string.recap_top_artists), recap.topArtists)
         section(context.getString(R.string.recap_top_tracks), recap.topTracks)
-        c.drawText("Myspoti", x, H - 110f, paint(48f))
+        c.drawText("MySpot", x, H - 110f, paint(48f))
         return bmp
     }
 }

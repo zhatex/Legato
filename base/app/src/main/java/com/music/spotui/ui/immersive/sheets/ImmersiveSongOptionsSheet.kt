@@ -324,6 +324,15 @@ fun ImmersiveSongOptionsSheet(
             else SpotifyCode.show(ShareTarget("spotify:track:${song.spotifyTrackId}", song.title, song.singer, song.coverUri))
             onDismiss()
         }
+        // The 1080x1920 story card the Classic player's share menu already offers, also here.
+        ImmersiveSheetRow(Icons.Rounded.Share, stringResource(R.string.share_as_image), enabled = song.title.isNotBlank()) {
+            onDismiss()
+            app.myspoti.host.android.MyspotiRuntime.scope.launch {
+                com.music.spotui.ui.components.ShareCard.share(
+                    context, song.title, song.singer, song.coverUri, context.getString(R.string.action_share_label),
+                )
+            }
+        }
         if (hasId && !isRadio) ImmersiveSheetRow(Icons.Rounded.ContentCopy, stringResource(R.string.copy_link)) {
             SpotifyCode.copyLink(context, "spotify:track:${song.spotifyTrackId}"); onDismiss()
         }

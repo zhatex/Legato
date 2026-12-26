@@ -208,7 +208,9 @@ fun ImmersiveShelfCard(
                 color = if (playing) Immersive.Accent else Immersive.Text,
             ),
             textAlign = if (round) TextAlign.Center else TextAlign.Start,
-            maxLines = 1,
+            // Long artist and radio names wrap to a second line before being ellipsized,
+            // rather than being cut mid-name at the card edge.
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -217,7 +219,7 @@ fun ImmersiveShelfCard(
                 text = subtitle,
                 style = Immersive.Subhead,
                 textAlign = if (round) TextAlign.Center else TextAlign.Start,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -271,7 +273,7 @@ fun ImmersiveLargeAlbumCard(
             Text(
                 text = title,
                 style = Immersive.Headline.copy(color = if (playing) Immersive.Accent else Color.White),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {

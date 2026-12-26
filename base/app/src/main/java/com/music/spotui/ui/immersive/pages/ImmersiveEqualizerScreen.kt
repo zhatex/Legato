@@ -43,6 +43,21 @@ fun ImmersiveEqualizerScreen(navController: NavController) {
     val ctx = LocalContext.current
     val pref = EqualizerPref
     var presets by rememberSaveable { mutableStateOf(false) }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        }.getOrNull()
+        val profile = text?.let { com.music.spotui.data.preferences.AutoEqProfile.parse(it) }
+        if (profile != null) {
+            pref.applyAutoEq(ctx, profile)
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.equalizer_autoeq_done), android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.equalizer_autoeq_failed), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     if (presets) {
         BackHandler { presets = false }
         ImmersivePage(title = stringResource(R.string.equalizer_preset), onBack = { presets = false }) {
@@ -64,6 +79,14 @@ fun ImmersiveEqualizerScreen(navController: NavController) {
             row {
                 ImmersiveGroupRow(stringResource(R.string.equalizer_preset), value = stringResource(eqPresetLabel(pref.preset)),
                     chevron = true, enabled = pref.enabled, onClick = { presets = true })
+            }
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.equalizer_autoeq_import),
+                    detail = stringResource(R.string.equalizer_autoeq_detail),
+                    chevron = true,
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                )
             }
         }
         immersiveGroup("bands", headerRes = R.string.equalizer_bands, footerRes = R.string.equalizer_preamp_detail) {

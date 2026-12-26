@@ -14,6 +14,8 @@ package com.music.spotui.ui.immersive.lyrics
 
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.Abc
+import androidx.compose.material.icons.rounded.CloseFullscreen
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Translate
 import com.music.spotui.ui.components.secondaryClick
 import android.os.Build
@@ -104,6 +106,7 @@ import app.myspoti.engine.R
 import com.music.spotui.data.entity.LyricLine
 import com.music.spotui.data.entity.Lyrics
 import com.music.spotui.data.preferences.LyricsRomanizationPref
+import com.music.spotui.data.preferences.LyricsSizePref
 import com.music.spotui.di.Graph
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.immersive.Immersive
@@ -184,8 +187,9 @@ fun ImmersiveLyricsPanel(modifier: Modifier = Modifier, contentPadding: PaddingV
     }
     val selecting by vm.selecting.collectAsState()
     val picked by vm.picked.collectAsState()
-    // Back and closing the panel end the picking before anything else.
+    // Back and closing the panel end the picking before anything else; then an enlarged view shrinks.
     androidx.activity.compose.BackHandler(enabled = selecting) { vm.stopSelecting() }
+    androidx.activity.compose.BackHandler(enabled = !selecting && LyricsSizePref.enlarged) { LyricsSizePref.set(context, false) }
     DisposableEffect(vm) { onDispose { vm.stopSelecting() } }
 
     when (val current = state) {
@@ -229,7 +233,8 @@ fun ImmersiveLyricsPanel(modifier: Modifier = Modifier, contentPadding: PaddingV
                     val target = com.music.spotui.ui.components.readerLanguage()
                     val canRomanize = current.lyrics.hasRomanization
                     val canTranslate = !LyricsViewModel.sameLanguage(current.sourceLanguage, target)
-                    if (!selecting && (canRomanize || canTranslate)) {
+                    val enlarged = LyricsSizePref.enlarged
+                    if (!selecting) {
                         val layoutDirection = LocalLayoutDirection.current
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -240,6 +245,14 @@ fun ImmersiveLyricsPanel(modifier: Modifier = Modifier, contentPadding: PaddingV
                                     end = Immersive.Gutter + contentPadding.calculateEndPadding(layoutDirection),
                                 ),
                         ) {
+                            // The same glyph toggles both ways: enlarged at the normal size, exit
+                            // fullscreen when enlarged, so tapping it again always restores the view.
+                            LyricsToggle(
+                                icon = if (enlarged) Icons.Rounded.CloseFullscreen else Icons.Rounded.OpenInFull,
+                                description = stringResource(if (enlarged) R.string.lyrics_shrink else R.string.lyrics_enlarge),
+                                on = enlarged,
+                                onClick = { LyricsSizePref.set(context, !enlarged) },
+                            )
                             if (canRomanize) LyricsToggle(
                                 icon = Icons.Rounded.Abc,
                                 description = stringResource(R.string.lyrics_romanize),
@@ -735,10 +748,13 @@ private fun PanelRow(
         return
     }
 
+    val enlarged = LyricsSizePref.enlarged
     val style = if (synced) {
         Immersive.Lyric
     } else {
         Immersive.Lyric.copy(fontSize = 26.sp, lineHeight = 33.sp)
+    }.let {
+        if (enlarged) it.copy(fontSize = it.fontSize * 1.22f, lineHeight = it.lineHeight * 1.22f) else it
     }
     val lane = endLane(row, duet)
     val lineStyle = remember(style, row.text, lane) { voiceStyle(style, row.text, lane) }
@@ -864,9 +880,10 @@ private fun PanelRow(
             // in italics and the translation a little apart: one says how the line sounds, the other
             // what it means.
             val romanized = row.romanization.takeIf { romanizing }
+            val secondaryScale = if (enlarged) 1.2f else 1f
             if (row.background != null) {
                 PanelBackground(
-                    row = row, clock = clock, style = secondaryStyle(BACKGROUND_STYLE, lane),
+                    row = row, clock = clock, style = secondaryStyle(BACKGROUND_STYLE.scaled(secondaryScale), lane),
                     isActive = isActive, sung = sung, synced = synced, lane = lane,
                     modifier = Modifier.fillMaxWidth().padding(start = GLOW_ROOM, end = GLOW_ROOM, bottom = if (romanized != null || translation != null) 4.dp else GLOW_ROOM),
                 )
@@ -874,7 +891,7 @@ private fun PanelRow(
             if (romanized != null) {
                 Text(
                     text = romanized,
-                    style = secondaryStyle(ROMANIZATION_STYLE, lane),
+                    style = secondaryStyle(ROMANIZATION_STYLE.scaled(secondaryScale), lane),
                     color = Immersive.TextSecondary,
                     modifier = Modifier.fillMaxWidth().padding(start = GLOW_ROOM, end = GLOW_ROOM, bottom = if (translation != null) 10.dp else GLOW_ROOM),
                 )
@@ -882,7 +899,7 @@ private fun PanelRow(
             if (translation != null) {
                 Text(
                     text = translation,
-                    style = secondaryStyle(TRANSLATION_STYLE, lane),
+                    style = secondaryStyle(TRANSLATION_STYLE.scaled(secondaryScale), lane),
                     color = Immersive.TextSecondary,
                     modifier = Modifier.fillMaxWidth().padding(start = GLOW_ROOM, end = GLOW_ROOM, bottom = GLOW_ROOM),
                 )
@@ -924,6 +941,10 @@ private const val BACKGROUND_ALPHA = 0.7f
 /** [base] set at the end of the row for the second singer of a duet, at its start otherwise. */
 private fun secondaryStyle(base: TextStyle, lane: Boolean?): TextStyle =
     if (lane == true) base.copy(textAlign = TextAlign.Right) else base
+
+/** [this] style scaled for the enlarged lyrics view (1 = normal). */
+private fun TextStyle.scaled(scale: Float): TextStyle =
+    if (scale == 1f) this else copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
 
 // ─── Genius notes on the lines ───────────────────────────────────────────────────────────
 

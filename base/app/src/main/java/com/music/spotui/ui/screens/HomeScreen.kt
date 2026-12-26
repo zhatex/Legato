@@ -457,8 +457,10 @@ private fun HomeFeedCard(item: HomeItem, onClick: () -> Unit) {
             text = item.name,
             color = AppText,
             fontSize = 13.sp,
+            lineHeight = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            // Two lines before the ellipsis so long artist and radio names stay readable.
+            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             textAlign = if (isArtist) TextAlign.Center else TextAlign.Start,
         )
         // Always two lines tall: a long artist mix no longer makes one card taller than its row.

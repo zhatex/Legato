@@ -1,8 +1,8 @@
 package com.music.spotui.extensions
 
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import app.myspoti.extensions.Attestation
 import app.myspoti.extensions.Enrollment
 import java.security.KeyPairGenerator
@@ -30,15 +30,19 @@ object ExtensionAttestation : Attestation {
         val store = keyStore()
         store.deleteEntry(alias)
         fun generate(strongBox: Boolean) {
-            val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+            val builder = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                 .setDigests(KeyProperties.DIGEST_SHA256)
                 .setAttestationChallenge(challenge)
-                .setIsStrongBoxBacked(strongBox)
-                .build()
-            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, PROVIDER).apply { initialize(spec) }.generateKeyPair()
+            // StrongBox keys are Android 9+ only; older phones fall through to the TEE.
+            if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) builder.setIsStrongBoxBacked(true)
+            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, PROVIDER).apply { initialize(builder.build()) }.generateKeyPair()
         }
-        try { generate(strongBox = true) } catch (_: StrongBoxUnavailableException) { generate(strongBox = false) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try { generate(strongBox = true) } catch (_: Exception) { generate(strongBox = false) }
+        } else {
+            generate(strongBox = false)
+        }
         val chain = store.getCertificateChain(alias)?.takeIf { it.isNotEmpty() } ?: run {
             store.deleteEntry(alias)
             throw IllegalStateException("this phone gave no attestation chain")

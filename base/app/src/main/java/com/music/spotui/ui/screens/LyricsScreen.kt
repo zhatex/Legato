@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInFull
@@ -114,6 +115,7 @@ import com.music.spotui.data.api.LyricsApi
 import com.music.spotui.data.entity.LyricLine
 import com.music.spotui.data.entity.Lyrics
 import com.music.spotui.data.preferences.LyricsRomanizationPref
+import com.music.spotui.data.preferences.LyricsSizePref
 import com.music.spotui.data.preferences.getLyricTranslateLang
 import com.music.spotui.data.preferences.isLyricsExtraSources
 import com.music.spotui.data.preferences.setLyricsExtraSources
@@ -452,7 +454,7 @@ private fun LyricLineText(
             Text(
                 text = romanization.orEmpty(),
                 color = color.copy(alpha = color.alpha * 0.7f),
-                fontSize = 15.sp,
+                fontSize = (fontSize.value * 0.63f).sp,
                 fontWeight = FontWeight.Normal,
                 fontStyle = FontStyle.Italic,
                 textAlign = align,
@@ -467,7 +469,7 @@ private fun LyricLineText(
             Text(
                 text = translation.orEmpty(),
                 color = color.copy(alpha = color.alpha * 0.7f),
-                fontSize = 15.sp,
+                fontSize = (fontSize.value * 0.63f).sp,
                 fontWeight = FontWeight.Normal,
                 textAlign = align,
                 modifier = Modifier.fillMaxWidth().padding(top = if (romanization.isNullOrBlank()) 2.dp else 8.dp),
@@ -519,7 +521,9 @@ fun LyricsScreen(
     // Lines picked to share: a long press on a line, or "Share lyrics" in the menu, starts it.
     val selecting by vm.selecting.collectAsState()
     val picked by vm.picked.collectAsState()
+    val enlarged = LyricsSizePref.enlarged
     androidx.activity.compose.BackHandler(enabled = selecting) { vm.stopSelecting() }
+    androidx.activity.compose.BackHandler(enabled = !selecting && enlarged) { LyricsSizePref.set(context, false) }
     DisposableEffect(Unit) { onDispose { vm.stopSelecting() } }
     // What the song means, from Genius: asked once the lyrics are there; the button shows only when it says something.
     // Looked up when the song started (App.kt): here at once, and still here on coming back.
@@ -573,6 +577,20 @@ fun LyricsScreen(
                     Icon(Icons.Outlined.Lightbulb, contentDescription = stringResource(R.string.lyrics_meaning_title), tint = palette.highlight)
                 }
                 if (meaningOpen) com.music.spotui.ui.components.AboutSheet(m, palette.background) { meaningOpen = false }
+            }
+            // Enlarge / restore the lyric type size. One button for both directions: when enlarged
+            // it shows the exit-fullscreen glyph, so tapping it again always restores the normal view.
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(48.dp).clickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null,
+                ) { LyricsSizePref.set(context, !enlarged) },
+            ) {
+                Icon(
+                    if (enlarged) Icons.Default.CloseFullscreen else Icons.Default.OpenInFull,
+                    contentDescription = stringResource(if (enlarged) R.string.lyrics_shrink else R.string.lyrics_enlarge),
+                    tint = if (enlarged) palette.highlight else palette.highlight.copy(alpha = 0.85f),
+                )
             }
             Box {
                 Box(
@@ -664,7 +682,7 @@ fun LyricsScreen(
                                 line = line,
                                 state = lineState(l, i, active),
                                 palette = palette,
-                                fontSize = 24.sp,
+                                fontSize = if (enlarged) 30.sp else 24.sp,
                                 position = position,
                                 translation = if (state.showTranslation) state.translations?.getOrNull(i) else null,
                                 romanization = if (romanizing) line.romanization?.trim()?.takeIf { it.isNotEmpty() && !it.equals(line.text.trim(), ignoreCase = true) } else null,

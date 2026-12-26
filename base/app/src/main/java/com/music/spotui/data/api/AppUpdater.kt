@@ -89,6 +89,7 @@ object AppUpdater {
             if (total > MAX_APK_BYTES) throw java.io.IOException("the download is too big ($total bytes)")
             var done = 0L
             var shown = -1
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
             r.body.byteStream().use { input ->
                 file.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
@@ -96,6 +97,7 @@ object AppUpdater {
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)
+                        digest.update(buf, 0, n)
                         done += n
                         if (done > MAX_APK_BYTES) throw java.io.IOException("the download is too big (over $MAX_APK_BYTES bytes)")
                         if (total > 0) {
@@ -106,7 +108,29 @@ object AppUpdater {
                 }
             }
             if (total > 0 && done != total) throw java.io.IOException("download cut at $done / $total bytes")
+            // GitHub publishes the asset's SHA-256 in the release API (`digest`: "sha256:...").
+            // A mismatch means the downloaded file is not the APK GitHub described: never install it.
+            val expected = release.apkDigest.trim()
+            if (expected.isNotEmpty()) {
+                if (!expected.startsWith("sha256:", ignoreCase = true)) {
+                    throw java.io.IOException("unsupported APK digest: $expected")
+                }
+                val actual = digest.digest().toHex()
+                val want = expected.substringAfter(':').trim().lowercase()
+                if (!constantTimeEquals(actual, want)) {
+                    throw java.io.IOException("APK checksum mismatch: the download was changed in transit")
+                }
+            }
         }
+    }
+
+    internal fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+
+    private fun constantTimeEquals(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        var diff = 0
+        for (i in a.indices) diff = diff or (a[i].code xor b[i].code)
+        return diff == 0
     }
 
     /** Streams the APK into an installer session; [StatusReceiver] gets the outcome. */

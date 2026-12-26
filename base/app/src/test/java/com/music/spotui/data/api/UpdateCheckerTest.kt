@@ -66,6 +66,21 @@ class UpdateCheckerTest {
         // And Myspoti's own build still finds its own.
         assertEquals("https://x/m8.apk", UpdateChecker.apkAsset(myspoti, beta = false, abis = arm64, name = "Myspoti"))
     }
+    @Test fun readsTheChosenApksGithubDigest() {
+        val r = org.json.JSONObject("""{"tag_name":"v2.5.0","html_url":"https://x/release","assets":[
+            {"name":"Myspoti-2.5.0-ARMv8.apk","browser_download_url":"https://x/v8.apk","digest":"sha256:abc123"},
+            {"name":"Myspoti-2.5.0-ARMv7.apk","browser_download_url":"https://x/v7.apk","digest":"sha256:def456"}]}""")
+        assertEquals("sha256:abc123", UpdateChecker.apkDigest(r, beta = false, abis = arm64, name = "Myspoti"))
+        assertEquals("sha256:def456", UpdateChecker.apkDigest(r, beta = false, abis = listOf("armeabi-v7a"), name = "Myspoti"))
+        assertEquals("", UpdateChecker.apkDigest(r, beta = true, abis = arm64, name = "Myspoti"))
+        val release = UpdateChecker.newest(listOf(r), beta = false, abis = arm64, name = "Myspoti")
+        assertEquals("sha256:abc123", release?.apkDigest)
+    }
+
+    @Test fun digestHelperFormatsLowercaseHex() {
+        assertEquals("00ff10", with(AppUpdater) { byteArrayOf(0, -1, 16).toHex() })
+    }
+
     @Test fun onlyAVersionTagIsARelease() {
         assertTrue(UpdateChecker.isVersionTag("v2.4.0"))
         assertTrue(UpdateChecker.isVersionTag("2.5.0-beta.1"))

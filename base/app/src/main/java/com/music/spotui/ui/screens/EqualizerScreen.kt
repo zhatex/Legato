@@ -55,6 +55,21 @@ import com.music.spotui.ui.theme.tone
 fun EqualizerScreen(navController: NavController) {
     val ctx = LocalContext.current
     val pref = EqualizerPref
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        }.getOrNull()
+        val profile = text?.let { com.music.spotui.data.preferences.AutoEqProfile.parse(it) }
+        if (profile != null) {
+            pref.applyAutoEq(ctx, profile)
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.equalizer_autoeq_done), android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.equalizer_autoeq_failed), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     Column(Modifier.fillMaxSize().background(AppBackground).statusBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)) {
             IconButton(onClick = { navController.popBackStack() }) {
@@ -74,6 +89,13 @@ fun EqualizerScreen(navController: NavController) {
             Section(R.string.equalizer_preset)
             Chips(EqPreset.entries.filter { it != EqPreset.CUSTOM || pref.preset == EqPreset.CUSTOM }, { it == pref.preset },
                 { stringResource(eqPresetLabel(it)) }, enabled = pref.enabled) { pref.setPreset(ctx, it) }
+            Column(
+                Modifier.fillMaxWidth().clickable { importLauncher.launch(arrayOf("*/*")) }
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.equalizer_autoeq_import), color = AppText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.equalizer_autoeq_detail), color = AppMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+            }
             Section(R.string.equalizer_bands)
             val gains = pref.gains
             for (band in 0 until EqBands.COUNT) {

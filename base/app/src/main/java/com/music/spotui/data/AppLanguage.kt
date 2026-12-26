@@ -10,8 +10,21 @@ object AppLanguage {
     /** Follow the phone. */
     const val SYSTEM = ""
 
-    /** Languages the app has strings for, as BCP 47 tags, after "automatic". */
+    /**
+     * Languages offered in the picker, as BCP 47 tags, after "automatic". Only locales whose
+     * translation covers at least half of the app's strings (English plus the 11 complete/high
+     * coverage translations); the other resource directories stay on disk for gradual community
+     * translations but are not advertised as usable languages until they catch up.
+     */
     val AVAILABLE: List<String> = listOf(SYSTEM) + listOf(
+        "de", "el", "en", "es", "fr", "it", "pl", "pt", "pt-BR", "pt-PT", "ru", "zh",
+    ).sortedBy { nativeName(it).lowercase() }
+
+    /**
+     * Every language a user may translate lyrics into (the larger set of locales that once
+     * existed in the picker); translating lyrics does not depend on the UI translation coverage.
+     */
+    val TRANSLATION_LANGUAGES: List<String> = listOf(SYSTEM) + listOf(
         "af", "am", "ar", "az", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "en-GB", "es", "es-AR", "es-MX",
         "et", "eu", "fa", "fi", "fr", "fr-CA", "gl", "gu", "hi", "hr", "hu", "id", "is", "it", "he", "ja", "kn", "ko",
         "lt", "lv", "mk", "ml", "mr", "ms", "nb", "ne", "nl", "or", "pa", "pl", "pt", "pt-BR", "pt-PT", "ro", "ru", "sk", "sl",

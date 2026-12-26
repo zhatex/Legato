@@ -64,8 +64,9 @@ object RadioFavoritesStore {
         synchronized(lock) {
             change()
             val f = file ?: return
-            val tmp = File(f.parentFile, f.name + ".tmp")
-            runCatching { tmp.writeText(write()); tmp.renameTo(f) }
+            // SafeWrite moves the target aside when a direct rename is refused (e.g. on Windows),
+            // so a second save still replaces the file instead of silently keeping the old one.
+            runCatching { com.music.spotui.data.writeTextSafely(f, write()) }
         }
     }
 
