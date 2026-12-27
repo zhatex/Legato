@@ -68,7 +68,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp)) {
                 Image(
                     painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(tone(0xFF121212)),
+                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(tone(0xFF3A2FE6)),
                 )
                 Column(Modifier.padding(start = 14.dp)) {
                     Text("Legato", color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
