@@ -180,9 +180,7 @@ fun PlayerScreen(navController: NavController) {
         // Known: kept as it is (extracted again it could come out a shade off, and the background
         // shifted after the player had opened).
         Palette.cachedSecond(songCoverUri)?.let { coverColor = it; return@LaunchedEffect }
-        if (songCoverUri.isNotBlank()) Palette().extractSecondColorFromCoverUrl(context = context, songCoverUri) { color ->
-            coverColor = color
-        }
+        if (songCoverUri.isNotBlank()) coverColor = Palette().secondColor(context = context, songCoverUri)
     }
     // Track changes cross-fade the background instead of snapping.
     val dominentColor by androidx.compose.animation.animateColorAsState(coverColor, androidx.compose.animation.core.tween(450), label = "cover")
@@ -192,7 +190,7 @@ fun PlayerScreen(navController: NavController) {
     var tintColor by remember { mutableStateOf(Palette.cachedFirst(songCoverUri)) }
     LaunchedEffect(songCoverUri) {
         Palette.cachedFirst(songCoverUri)?.let { tintColor = it; return@LaunchedEffect }
-        if (songCoverUri.isNotBlank()) Palette().extractFirstColorFromImageUrl(context, songCoverUri) { tintColor = it }
+        if (songCoverUri.isNotBlank()) tintColor = Palette().firstColor(context, songCoverUri)
     }
     val backdropColor by androidx.compose.animation.animateColorAsState(tintColor ?: coverColor, androidx.compose.animation.core.tween(450), label = "backdrop")
     // A real crossfade (see SongBlend): the cover and the backdrop go from the outgoing song to

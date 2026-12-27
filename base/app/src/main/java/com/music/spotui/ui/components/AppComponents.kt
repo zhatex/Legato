@@ -57,7 +57,9 @@ import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.viewmodel.PlayerViewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Loading placeholder, as in the official app: static grey shapes of the page to
@@ -195,9 +197,11 @@ fun MiniPlayer() {
     var tint by remember { mutableStateOf(Palette.cachedFirst(songCoverUri) ?: Color(0xFF2A2A2A)) }
     LaunchedEffect(songCoverUri) {
         if (songCoverUri.isNotBlank()) {
-            Palette().extractFirstColorFromImageUrl(context, songCoverUri) { tint = it }
-            // Warm the full player's background colour: it opens already tinted.
-            Palette().extractSecondColorFromCoverUrl(context, songCoverUri) { }
+            coroutineScope {
+                launch { tint = Palette().firstColor(context, songCoverUri) }
+                // Warm the full player's background colour: it opens already tinted.
+                launch { Palette().secondColor(context, songCoverUri) }
+            }
         }
     }
 
@@ -235,8 +239,10 @@ fun MiniPlayer() {
         kotlinx.coroutines.delay(2_500)
         if (next.coverUri.isNotBlank()) {
             com.bumptech.glide.Glide.with(context).downloadOnly().load(next.coverUri).submit()
-            Palette().extractFirstColorFromImageUrl(context, next.coverUri) { }
-            Palette().extractSecondColorFromCoverUrl(context, next.coverUri) { }
+            coroutineScope {
+                launch { Palette().firstColor(context, next.coverUri) }
+                launch { Palette().secondColor(context, next.coverUri) }
+            }
         }
         if (next.spotifyTrackId.isBlank() || !energy.policy.allowCanvas || com.music.spotui.data.DataSaver.active) return@LaunchedEffect
         val url = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

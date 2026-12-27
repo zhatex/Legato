@@ -250,7 +250,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     // The wash behind the header: the cover's second colour, the Classic page's own extraction.
     var tintTarget by remember { mutableStateOf(Palette.cachedSecond(p.coverUri) ?: Color(0xFF3A3A3A)) }
     LaunchedEffect(p.coverUri) {
-        if (p.coverUri.isNotBlank()) Palette().extractSecondColorFromCoverUrl(context, p.coverUri) { tintTarget = it }
+        if (p.coverUri.isNotBlank()) tintTarget = Palette().secondColor(context, p.coverUri)
     }
     val tint by animateColorAsState(if (isLiked) LikedTint else tintTarget, tween(350), label = "context tint")
 

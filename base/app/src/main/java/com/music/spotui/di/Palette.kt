@@ -9,6 +9,8 @@ import androidx.palette.graphics.Palette
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
  * Side of the cover decode for colours and the mesh gradient. Glide keys its decodes on the size,
@@ -47,61 +49,61 @@ class Palette {
         private const val MAX_TINT_LUMINANCE = 0.14f
     }
 
-    fun extractFirstColorFromImageUrl(context: Context, imageUrl: String, onColorExtracted: (Color) -> Unit) {
+    /**
+     * The first colour of a cover (dark, readable under white). Suspends until it is known, so a
+     * caller in a LaunchedEffect whose cover changed is cancelled with its request and cannot
+     * paint the song before's colour over the new one.
+     */
+    suspend fun firstColor(context: Context, imageUrl: String): Color {
         val key = "1|$imageUrl"
-        colors[key]?.let { onColorExtracted(it); return }
-        Glide.with(context)
-            .asBitmap()
-            .load(imageUrl)
-            .override(COVER_DECODE_PX, COVER_DECODE_PX)
-            .disallowHardwareConfig()
-            .into(object : CustomTarget<Bitmap>() {
-                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                    Palette.from(resource).generate { palette ->
-                        // Not every cover has a dark vibrant swatch: without one the colour of the song
-                        // before stayed (reported: the tint "doesn't change" between some songs).
-                        val dominantColor = palette?.let { it.darkVibrantSwatch ?: it.darkMutedSwatch ?: it.dominantSwatch ?: it.vibrantSwatch }?.rgb
-                        dominantColor?.let {
-                            val argbColor = readableUnderWhite(Color(it or (0xFF shl 24)))
-                            colors[key] = argbColor; onColorExtracted(argbColor)
-                        }
-                    }
-                }
-
-                override fun onLoadCleared(placeholder: Drawable?) {}
-
-                // No cover (failed load): a neutral tint, never the song before's.
-                override fun onLoadFailed(errorDrawable: Drawable?) { onColorExtracted(NEUTRAL) }
-            })
+        colors[key]?.let { return it }
+        return coverPalette(context, imageUrl) { palette ->
+            // Not every cover has a dark vibrant swatch: fall back through the others so the tint
+            // "doesn't change" between some songs.
+            palette?.let { it.darkVibrantSwatch ?: it.darkMutedSwatch ?: it.dominantSwatch ?: it.vibrantSwatch }?.rgb
+                ?.let { readableUnderWhite(Color(it or (0xFF shl 24))) }
+        }.also { if (it != NEUTRAL) colors[key] = it }
     }
-    fun extractSecondColorFromCoverUrl(context: Context, imageUrl: String, onColorExtracted: (Color) -> Unit) {
+
+    /** The second colour of a cover (muted wash behind a playlist or the player). */
+    suspend fun secondColor(context: Context, imageUrl: String): Color {
         val key = "2|$imageUrl"
-        colors[key]?.let { onColorExtracted(it); return }
+        colors[key]?.let { return it }
+        return coverPalette(context, imageUrl, scalePx = 50) { palette ->
+            palette?.let { it.mutedSwatch ?: it.darkMutedSwatch ?: it.dominantSwatch ?: it.vibrantSwatch }?.rgb
+                ?.let { Color(it or (0xFF shl 24)) }
+        }.also { if (it != NEUTRAL) colors[key] = it }
+    }
+
+    /**
+     * Loads the cover and runs [pick] on its palette. Cancellation clears the Glide target, and
+     * late palette callbacks after cancellation are ignored.
+     */
+    private suspend fun coverPalette(
+        context: Context,
+        imageUrl: String,
+        scalePx: Int? = null,
+        pick: (androidx.palette.graphics.Palette?) -> Color?,
+    ): Color = suspendCancellableCoroutine { cont ->
+        val target = object : CustomTarget<Bitmap>() {
+            override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                val bitmap = if (scalePx == null) resource else Bitmap.createScaledBitmap(resource, scalePx, scalePx, true)
+                Palette.from(bitmap).generate { palette ->
+                    if (cont.isActive) cont.resume(pick(palette) ?: NEUTRAL)
+                }
+            }
+            override fun onLoadCleared(placeholder: Drawable?) {}
+            // No cover (failed load): a neutral tint, never the song before's.
+            override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (cont.isActive) cont.resume(NEUTRAL)
+            }
+        }
+        cont.invokeOnCancellation { Glide.with(context.applicationContext).clear(target) }
         Glide.with(context)
             .asBitmap()
             .load(imageUrl)
             .override(COVER_DECODE_PX, COVER_DECODE_PX)
             .disallowHardwareConfig()
-            .into(object : CustomTarget<Bitmap>() {
-                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                    // A palette needs no detail: 50 px keeps the scaling (and its allocation) small.
-                    val scaledBitmap = Bitmap.createScaledBitmap(resource, 50, 50, true)
-
-                    Palette
-                        .from(scaledBitmap)
-                        .generate { palette ->
-                        val lightVibrantColor = palette?.let { it.mutedSwatch ?: it.darkMutedSwatch ?: it.dominantSwatch ?: it.vibrantSwatch }?.rgb
-                        lightVibrantColor?.let {
-                            val argbColor = Color(it or (0xFF shl 24))
-                            colors[key] = argbColor; onColorExtracted(argbColor)
-                        }
-                    }
-                }
-
-                override fun onLoadCleared(placeholder: Drawable?) {}
-
-                // No cover (failed load): a neutral tint, never the song before's.
-                override fun onLoadFailed(errorDrawable: Drawable?) { onColorExtracted(NEUTRAL) }
-            })
+            .into(target)
     }
 }

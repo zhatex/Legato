@@ -188,7 +188,7 @@ fun PodcastPlayerScreen(navController: NavController) {
     // The background takes the cover's colour like the music player, cross-faded on change.
     var coverColor by remember { mutableStateOf(com.music.spotui.di.Palette.cachedSecond(cover) ?: Color(0xFF3A3630)) }
     LaunchedEffect(cover) {
-        if (cover.isNotBlank()) com.music.spotui.di.Palette().extractSecondColorFromCoverUrl(context, cover) { coverColor = it }
+        if (cover.isNotBlank()) coverColor = com.music.spotui.di.Palette().secondColor(context, cover)
     }
     val tint by androidx.compose.animation.animateColorAsState(coverColor, androidx.compose.animation.core.tween(450), label = "cover")
 
