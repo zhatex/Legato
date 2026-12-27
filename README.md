@@ -143,7 +143,7 @@ cd base
 
 Last.fm scrobbling needs API credentials from [last.fm/api/account/create](https://www.last.fm/api/account/create); pass them as `-PlastfmApiKey=… -PlastfmSecret=…` (or `LASTFM_API_KEY` / `LASTFM_SECRET` environment variables / repository secrets). Without them Last.fm is hidden and ListenBrainz still works.
 
-The APKs end up in `base/app/build/release-apks/`.
+The APKs end up in `base/app/build/release-apks/`. See [`docs/RELEASING.md`](docs/RELEASING.md) for the full release checklist: signing, version bump, tagging, publishing and checking that the in-app updater will find the release.
 
 ### Project layout
 

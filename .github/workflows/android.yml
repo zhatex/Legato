@@ -43,6 +43,10 @@ jobs:
 
       # Robolectric downloads its Android SDK jars from Maven Central; cache them so a network
       # hiccup on a later run cannot fail every screenshot/Compose test.
+      - name: Release metadata check
+        working-directory: .
+        run: python3 tools/check_release.py --api-json base/app/src/test/resources/github-release-v1.0.7.json
+
       - name: Cache Robolectric Android SDKs
         uses: actions/cache@v6
         with:

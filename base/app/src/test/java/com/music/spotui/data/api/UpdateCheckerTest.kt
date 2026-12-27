@@ -92,6 +92,27 @@ class UpdateCheckerTest {
         assertEquals("https://x/armv7.apk", UpdateChecker.newest(listOf(r), beta = false, abis = listOf("armeabi-v7a", "armeabi"))?.apkUrl)
     }
 
+    @Test fun parsesTheRealGitHubApiReleasePayload() {
+        val text = javaClass.classLoader!!.getResourceAsStream("github-release-v1.0.7.json")!!
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val release = org.json.JSONObject(text)
+        // The payload is GitHub's real response for v1.0.7: its 4 Legato APKs with sha256 digests.
+        val list = listOf(release)
+        val arm64Release = UpdateChecker.newest(list, beta = false, abis = arm64, name = "Legato")
+        assertEquals("1.0.7", arm64Release?.version)
+        assertEquals("https://github.com/zhatex/Myspot/releases/tag/v1.0.7", arm64Release?.pageUrl)
+        assertEquals("https://github.com/zhatex/Myspot/releases/download/v1.0.7/Legato-1.0.7-ARMv8.apk", arm64Release?.apkUrl)
+        assertEquals("sha256:b9b48d997610df16156262448767a390f3d63c500a0f3d7605aa8dcccff7b8a3", arm64Release?.apkDigest)
+        assertTrue(arm64Release!!.notes.contains("Legato 1.0.7"))
+        val armv7Release = UpdateChecker.newest(list, beta = false, abis = listOf("armeabi-v7a", "armeabi"), name = "Legato")
+        assertEquals("https://github.com/zhatex/Myspot/releases/download/v1.0.7/Legato-1.0.7-ARMv7.apk", armv7Release?.apkUrl)
+        assertEquals("sha256:5e5b892665a21cbb2e4ac98e18d2d01e75d4e7368961293dc2e188a099a334d0", armv7Release?.apkDigest)
+        // The beta channel also sees this stable release, with the same APK.
+        assertEquals("1.0.7", UpdateChecker.newest(list, beta = true, abis = arm64, name = "Legato")?.version)
+        // No x86 APK is published: such a device opens the release page instead of installing.
+        assertEquals("", UpdateChecker.apkAsset(release, beta = false, abis = listOf("x86_64", "x86"), name = "Legato"))
+    }
+
     @Test fun digestHelperFormatsLowercaseHex() {
         assertEquals("00ff10", with(AppUpdater) { byteArrayOf(0, -1, 16).toHex() })
     }

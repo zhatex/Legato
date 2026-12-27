@@ -12,7 +12,7 @@ cd base
 ./gradlew :app:testDebugUnitTest :api-spotify:test
 ```
 
-Put your SDK path in `base/local.properties` (`sdk.dir=...`). The live API tests (`:host-cdp:test`) need a desktop Chrome signed in to the Web Player; see the README.
+Put your SDK path in `base/local.properties` (`sdk.dir=...`). The live API tests (`:host-cdp:test`) need a desktop Chrome signed in to the Web Player; see the README. Releasing is covered in [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Changes
 
