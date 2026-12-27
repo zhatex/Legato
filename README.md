@@ -20,6 +20,8 @@ No ads added by the app, no tracking, nothing sent to the developer. A free Spot
 
 Legato is based on [Orpheon](https://github.com/kota-zo/Orpheon), an extension-based music player for Android, Android TV and Wear OS created by kota-zo and contributors. The project began as [Myspoti](https://github.com/kota-zo/myspoti) and was renamed Orpheon for version 1.0.0 by community choice. It is free software under GPL-3.0; the original source and release notes are available on the [Orpheon repository](https://github.com/kota-zo/Orpheon).
 
+**Modifications by zhatex (2026-12-27).** Legato is a modified version: it was renamed from Myspoti to Legato, given a new icon and its own package identity, and its dependencies on the original author's metadata and extension repositories were removed. All original copyright and licence notices in `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and the source files are kept. See [`NOTICE`](NOTICE).
+
 ## How it works
 
 You sign in on Spotify's own login page, so the app never sees your password. Behind the scenes, Spotify's official Web Player plays the music in a hidden view, using your phone's DRM. Legato draws its own native screens on top and controls it.

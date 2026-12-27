@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +35,12 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.myspoti.engine.BuildConfig
@@ -45,6 +51,9 @@ import kotlinx.coroutines.launch
 
 private val repo get() = BuildConfig.UPDATE_REPO.ifBlank { "zhatex/Myspot" }
 val REPO_URL get() = "https://github.com/$repo"
+private const val ORPHEON_URL = "https://github.com/kota-zo/Orpheon"
+private const val MYSPOTI_URL = "https://github.com/kota-zo/myspoti"
+private const val GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 private fun openUrl(context: Context, url: String) {
     runCatching {
@@ -78,6 +87,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
             }
             Text(stringResource(R.string.about_free), color = AppMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
+            CreditText()
             AboutRow(stringResource(R.string.about_github), stringResource(R.string.about_github_detail)) { openUrl(context, REPO_URL) }
             UpdateRows()
             Text(stringResource(R.string.about_star_body), color = AppMuted, fontSize = 13.sp,
@@ -153,6 +163,27 @@ private fun ChannelOption(title: String, detail: String, selected: Boolean, onCl
             Text(title, color = AppText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             if (detail.isNotEmpty()) Text(detail, color = AppMuted, fontSize = 13.sp)
         }
+    }
+}
+
+/** "Based on Orpheon (formerly Myspoti) by kota-zo, GPL-3.0" with links, and the dated modification note. */
+@Composable
+private fun CreditText() {
+    val context = LocalContext.current
+    val text = stringResource(R.string.about_based_on)
+    val styles = TextLinkStyles(SpanStyle(color = AppAccent, textDecoration = TextDecoration.Underline))
+    val credit = remember(text, context) {
+        buildAnnotatedString {
+            append(text)
+            listOf("Orpheon" to ORPHEON_URL, "Myspoti" to MYSPOTI_URL, "GPL-3.0" to GPL_URL).forEach { (label, url) ->
+                val start = text.indexOf(label)
+                if (start >= 0) addLink(LinkAnnotation.Clickable(label, styles) { openUrl(context, url) }, start, start + label.length)
+            }
+        }
+    }
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp)) {
+        Text(credit, color = AppMuted, fontSize = 13.sp)
+        Text(stringResource(R.string.about_modified), color = AppMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

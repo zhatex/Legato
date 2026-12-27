@@ -140,6 +140,8 @@
     <string name="about_github">Source code</string>
     <string name="about_github_detail">Releases, issues and code on GitHub</string>
     <string name="about_free">Free, open source and without ads. Not affiliated with Spotify.</string>
+    <string name="about_based_on">Based on Orpheon (formerly Myspoti) by kota-zo, GPL-3.0</string>
+    <string name="about_modified">Modified by zhatex, 2026-12-27</string>
     <string name="about_star_body">Legato is free and open source. If you enjoy it, a star on GitHub helps others find it.</string>
     <string name="about_star_action">Star on GitHub</string>
     <string name="update_channel_title">Update channel</string>

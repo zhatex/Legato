@@ -1,0 +1,13 @@
+Legato is a modified version of Orpheon (formerly Myspoti) by kota-zo and contributors:
+
+    https://github.com/kota-zo/Orpheon
+    https://github.com/kota-zo/myspoti
+
+Orpheon and Myspoti are free software licensed under the GNU General Public License v3.0
+(see LICENSE). All original copyright, attribution and license notices in the source files,
+LICENSE and THIRD_PARTY_NOTICES.md are kept.
+
+Modifications by zhatex, 2026-12-27: renamed the app to Legato with its own branding, icon
+and package identity; removed runtime dependencies on the original author's metadata and
+extension repositories; and prepared the Legato releases. See README.md and the git history
+for details.

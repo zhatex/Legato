@@ -1,6 +1,6 @@
 # Third-party notices
 
-Legato is free software under the GNU General Public License v3.0 (see `LICENSE`). Legato is a fork of Orpheon (formerly Myspoti) by kota-zo and its contributors (https://github.com/kota-zo/Orpheon); most of the code is their work.
+Legato is free software under the GNU General Public License v3.0 (see `LICENSE`). Legato is a fork of Orpheon (formerly Myspoti) by kota-zo and its contributors (https://github.com/kota-zo/Orpheon); most of the code is their work. Modified by zhatex on 2026-12-27 (see `NOTICE`); all original notices are kept.
 It builds on the projects below; their licences are compatible with the GPL-3.0.
 
 ## Beat This! — MIT
