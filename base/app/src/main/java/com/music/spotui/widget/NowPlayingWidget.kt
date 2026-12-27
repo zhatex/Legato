@@ -81,6 +81,7 @@ class NowPlayingWidget : AppWidgetProvider() {
                 val bmp = cover.takeIf { coverUrl == s.coverUrl }
                 if (bmp != null) setImageViewBitmap(R.id.widget_cover, bmp) else setImageViewResource(R.id.widget_cover, R.mipmap.ic_launcher)
                 setImageViewResource(R.id.widget_play, if (s.playing) app.myspoti.host.android.R.drawable.msp_ic_pause else app.myspoti.host.android.R.drawable.msp_ic_play)
+                setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.immersive_player_pause else R.string.immersive_player_play))
                 setOnClickPendingIntent(R.id.widget_previous, action(context, ACTION_PREVIOUS, 1))
                 setOnClickPendingIntent(R.id.widget_play, action(context, ACTION_TOGGLE, 2))
                 setOnClickPendingIntent(R.id.widget_next, action(context, ACTION_NEXT, 3))

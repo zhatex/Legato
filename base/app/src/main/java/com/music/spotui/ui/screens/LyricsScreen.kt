@@ -23,6 +23,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -1036,7 +1039,8 @@ private fun CardIconButton(palette: LyricsPalette, description: String, icon: @C
             .size(32.dp)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.25f))
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
     ) { icon() }
 }
 

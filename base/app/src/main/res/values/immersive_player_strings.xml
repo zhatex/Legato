@@ -20,6 +20,8 @@
     <string name="immersive_player_repeat_once">Repeat once</string>
     <string name="immersive_player_volume_down">Volume down</string>
     <string name="immersive_player_volume_up">Volume up</string>
+    <string name="immersive_player_position">Playback position</string>
+    <string name="immersive_player_volume">Volume</string>
     <string name="immersive_player_ad">Advertisement</string>
     <string name="immersive_player_added_to_liked">Added to Liked Songs</string>
 </resources>

@@ -118,6 +118,8 @@ fun ImmersiveEqualizerScreen(navController: NavController) {
                         onValueChangeFinished = { pref.setSpatialWidth(ctx, pref.spatialWidth) },
                         modifier = Modifier.weight(1f),
                         activeColor = if (pref.spatial) Immersive.Accent else Immersive.TextTertiary,
+                        enabled = pref.spatial,
+                        contentDescription = stringResource(R.string.spatial_width),
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(widthText(pref.spatialWidth), style = Immersive.Caption, modifier = Modifier.width(56.dp), textAlign = TextAlign.End)
@@ -164,6 +166,8 @@ private fun DbRow(label: String, value: Float, min: Float, max: Float, enabled: 
             onValueChangeFinished = onDone,
             modifier = Modifier.weight(1f),
             activeColor = if (enabled) Immersive.Accent else Immersive.TextTertiary,
+            enabled = enabled,
+            contentDescription = label,
         )
         Spacer(Modifier.width(10.dp))
         Text(stringResource(R.string.equalizer_db, dbText(value)), style = Immersive.Caption, modifier = Modifier.width(56.dp), textAlign = TextAlign.End)

@@ -137,6 +137,7 @@ internal fun PlayerScrubber(
             onValueChange = scrub::drag,
             onValueChangeFinished = { scrub.release { onSeek((it * (state.seekLengthMs?.invoke() ?: state.durationMs)).toLong()) } },
             loading = state.buffering && !scrub.scrubbing,
+            contentDescription = stringResource(R.string.immersive_player_position),
         )
         ScrubTimes(frame, scrub, state)
         com.music.spotui.ui.components.PlaybackSpeedNote(LocalPlayerTint.current.copy(alpha = 0.8f), com.music.spotui.ui.immersive.Immersive.Accent,
@@ -342,6 +343,7 @@ internal fun VolumeRow(volume: PlayerVolume) {
             idleHeight = 6.dp,
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
+            contentDescription = stringResource(R.string.immersive_player_volume),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
