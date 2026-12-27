@@ -31,11 +31,29 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Repository hygiene
+        working-directory: .
+        run: |
+          if git ls-files | grep -E '(^|/)(keystore/|.*\.(jks|keystore|p12|pfx)$|keystore\.properties$)'; then
+            echo "::error::a keystore or password file is tracked"; exit 1
+          fi
+          if git grep -nE 'kota-zo/myspoti-(metadata|extensions)|Ov23liFBqyO4elV0s5gq' -- 'base/**/src/main/**'; then
+            echo "::error::an upstream infrastructure URL or key is still compiled in"; exit 1
+          fi
+
+      # Robolectric downloads its Android SDK jars from Maven Central; cache them so a network
+      # hiccup on a later run cannot fail every screenshot/Compose test.
+      - name: Cache Robolectric Android SDKs
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('base/app/build.gradle.kts') }}
+
       # Unit tests of every module that has them: the Android modules (app, host-android) run
-      # testDebugUnitTest, the JVM modules (extensions, api-spotify, host-cdp) run test.
+      # testDebugUnitTest, the JVM modules (extensions, api-spotify, host-cdp, pass, catalog) run test.
       # The live tests in host-cdp skip themselves without a browser to drive.
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest :host-android:testDebugUnitTest :extensions:test :api-spotify:test :host-cdp:test
+        run: ./gradlew :app:testDebugUnitTest :host-android:testDebugUnitTest :extensions:test :api-spotify:test :host-cdp:test :pass:test :catalog:test
 
       - name: Test reports
         if: ${{ failure() }}

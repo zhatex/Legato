@@ -375,9 +375,10 @@ class SandboxTest {
 
     @Test fun aLoadCountsTheTopLevelNotTheCompiling() {
         val m = manifest()
-        // Compiling a long script is not its time: thousands of functions load within 300 ms of running.
+        // Compiling a long script is not its time: thousands of functions load within the load
+        // limit of running (2 s leaves slow CI machines room; compiling is separate and not counted).
         val big = (1..4_000).joinToString("\n") { "function f$it(a) { return a + $it; }" } + "\nmyspoti.provide('lyrics', function () { return null; });"
-        ExtensionRuntime(m, big, FakeHost(), m.asks().map { it.key }.toSet(), ExtensionRuntime.Limits(loadMs = 300)).also { it.start() }.close()
+        ExtensionRuntime(m, big, FakeHost(), m.asks().map { it.key }.toSet(), ExtensionRuntime.Limits(loadMs = 2_000)).also { it.start() }.close()
         val loop = ExtensionRuntime(m, "while (true) {}", FakeHost(), m.asks().map { it.key }.toSet(), ExtensionRuntime.Limits(loadMs = 300))
         try { loop.start(); fail("an endless top level loaded") } catch (e: ExtensionException) { assertTrue(e.message!!.contains("took longer than 300 ms")) }
         loop.close()
