@@ -44,7 +44,7 @@ jobs:
       # Robolectric downloads its Android SDK jars from Maven Central; cache them so a network
       # hiccup on a later run cannot fail every screenshot/Compose test.
       - name: Cache Robolectric Android SDKs
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-${{ hashFiles('base/app/build.gradle.kts') }}
