@@ -31,11 +31,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Refresh
+import com.music.spotui.ui.icons.automirrored.filled.ArrowBack
+import com.music.spotui.ui.icons.automirrored.filled.KeyboardArrowRight
+import com.music.spotui.ui.icons.filled.Check
+import com.music.spotui.ui.icons.filled.Search
+import com.music.spotui.ui.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton

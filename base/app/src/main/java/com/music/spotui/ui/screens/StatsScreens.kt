@@ -23,10 +23,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.QueueMusic
+import com.music.spotui.ui.icons.automirrored.filled.ArrowBack
+import com.music.spotui.ui.icons.filled.EmojiEvents
+import com.music.spotui.ui.icons.filled.Refresh
+import com.music.spotui.ui.icons.outlined.QueueMusic
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon

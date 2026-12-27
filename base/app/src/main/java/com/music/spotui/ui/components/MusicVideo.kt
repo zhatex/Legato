@@ -25,11 +25,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.OndemandVideo
+import com.music.spotui.ui.icons.filled.Fullscreen
+import com.music.spotui.ui.icons.filled.VolumeUp
+import com.music.spotui.ui.icons.filled.FullscreenExit
+import com.music.spotui.ui.icons.filled.MusicNote
+import com.music.spotui.ui.icons.filled.OndemandVideo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

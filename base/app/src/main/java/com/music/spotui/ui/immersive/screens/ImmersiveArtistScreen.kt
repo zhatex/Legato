@@ -25,11 +25,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Verified
+import com.music.spotui.ui.icons.rounded.Check
+import com.music.spotui.ui.icons.rounded.MoreHoriz
+import com.music.spotui.ui.icons.rounded.PersonAdd
+import com.music.spotui.ui.icons.rounded.Shuffle
+import com.music.spotui.ui.icons.rounded.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

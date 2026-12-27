@@ -17,11 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.SwapVert
+import com.music.spotui.ui.icons.rounded.Add
+import com.music.spotui.ui.icons.rounded.Check
+import com.music.spotui.ui.icons.rounded.Podcasts
+import com.music.spotui.ui.icons.rounded.Star
+import com.music.spotui.ui.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

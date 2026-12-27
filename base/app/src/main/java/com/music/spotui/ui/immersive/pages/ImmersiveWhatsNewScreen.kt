@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
+import com.music.spotui.ui.icons.rounded.Favorite
+import com.music.spotui.ui.icons.rounded.FavoriteBorder
+import com.music.spotui.ui.icons.rounded.MoreHoriz
+import com.music.spotui.ui.icons.rounded.Pause
+import com.music.spotui.ui.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip

@@ -178,6 +178,17 @@ Horologist's media and audio UI (`horologist-media-ui-material3`, `horologist-au
 `horologist-compose-layout`, 0.8.4-alpha) and AndroidX Wear Compose Material3, used as libraries.
 Two icon paths in `base/wear/.../WatchIcons.kt` are Google's Material Icons (Apache-2.0).
 
+## Material Icons — Apache-2.0
+https://github.com/google/material-design-icons
+https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material/material-icons
+
+Copyright Google LLC / The Android Open Source Project. The app's own icons
+(`base/app/src/main/java/com/music/spotui/ui/icons/`) are generated from the
+AndroidX Compose Material Icons library (`androidx.compose.material:material-icons` 1.7.8):
+only the 225 icon vectors the app uses are kept, each file says so at its top, and the
+rest of the extended icon set is no longer bundled. Licensed under the Apache License,
+Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
 ## Jetcaster and JetStream samples — Apache-2.0
 https://github.com/android/compose-samples (Jetcaster/tv, Jetcaster/core/designsystem), Copyright 2024 The Android Open Source Project
 https://github.com/android/tv-samples (JetStreamCompose), Copyright 2023 Google LLC

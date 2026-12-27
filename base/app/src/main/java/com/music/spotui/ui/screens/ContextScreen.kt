@@ -9,10 +9,10 @@ import com.music.spotui.ui.theme.headerTint
 
 import com.music.spotui.ui.theme.AppMuted
 
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ArrowDownward
+import com.music.spotui.ui.icons.filled.SwapVert
+import com.music.spotui.ui.icons.filled.DragHandle
+import com.music.spotui.ui.icons.filled.ArrowUpward
+import com.music.spotui.ui.icons.filled.ArrowDownward
 import androidx.compose.ui.res.stringResource
 
 import kotlinx.coroutines.flow.first
@@ -41,14 +41,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Group
+import com.music.spotui.ui.icons.filled.Add
+import com.music.spotui.ui.icons.outlined.Group
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
+import com.music.spotui.ui.icons.automirrored.filled.ArrowBack
+import com.music.spotui.ui.icons.filled.Check
+import com.music.spotui.ui.icons.filled.Favorite
+import com.music.spotui.ui.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.outlined.AddCircleOutline
+import com.music.spotui.ui.icons.outlined.AddCircleOutline
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
@@ -106,7 +106,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material.icons.filled.AutoAwesome
+import com.music.spotui.ui.icons.filled.AutoAwesome
 import app.myspoti.host.android.MyspotiRuntime
 
 private val SpotifyGreen: Color get() = com.music.spotui.ui.theme.AppAccent

@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.VolumeUp
+import com.music.spotui.ui.icons.filled.Cast
+import com.music.spotui.ui.icons.filled.CastConnected
+import com.music.spotui.ui.icons.filled.Smartphone
+import com.music.spotui.ui.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults

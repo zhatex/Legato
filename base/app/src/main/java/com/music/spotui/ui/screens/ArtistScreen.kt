@@ -13,10 +13,10 @@ import com.music.spotui.ui.components.SkeletonKind
 import com.music.spotui.ui.components.pressable
 import androidx.compose.ui.res.stringResource
 
-import androidx.compose.material.icons.filled.Check
+import com.music.spotui.ui.icons.filled.Check
 import kotlinx.coroutines.flow.first
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
+import com.music.spotui.ui.icons.filled.Favorite
+import com.music.spotui.ui.icons.filled.MoreVert
 import android.annotation.SuppressLint
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -44,7 +44,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.music.spotui.ui.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text

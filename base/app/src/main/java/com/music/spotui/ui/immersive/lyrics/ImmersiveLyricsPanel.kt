@@ -13,10 +13,10 @@
 package com.music.spotui.ui.immersive.lyrics
 
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material.icons.rounded.Abc
-import androidx.compose.material.icons.rounded.CloseFullscreen
-import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material.icons.rounded.Translate
+import com.music.spotui.ui.icons.rounded.Abc
+import com.music.spotui.ui.icons.rounded.CloseFullscreen
+import com.music.spotui.ui.icons.rounded.OpenInFull
+import com.music.spotui.ui.icons.rounded.Translate
 import com.music.spotui.ui.components.secondaryClick
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
@@ -130,8 +130,8 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.Share
+import com.music.spotui.ui.icons.rounded.FormatQuote
+import com.music.spotui.ui.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect

@@ -6,7 +6,7 @@ import com.music.spotui.ui.theme.AppText
 import androidx.compose.ui.res.stringResource
 
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import com.music.spotui.ui.icons.automirrored.filled.VolumeUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BluetoothAudio
-import androidx.compose.material.icons.filled.Headphones
+import com.music.spotui.ui.icons.filled.BluetoothAudio
+import com.music.spotui.ui.icons.filled.Headphones
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

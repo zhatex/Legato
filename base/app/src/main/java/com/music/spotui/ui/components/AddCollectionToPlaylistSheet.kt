@@ -1,6 +1,6 @@
 package com.music.spotui.ui.components
 
-import androidx.compose.material.icons.outlined.ContentCopy
+import com.music.spotui.ui.icons.outlined.ContentCopy
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
+import com.music.spotui.ui.icons.filled.Add
+import com.music.spotui.ui.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.QrCode2
+import com.music.spotui.ui.icons.outlined.AddCircleOutline
+import com.music.spotui.ui.icons.outlined.QrCode2
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
