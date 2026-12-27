@@ -126,6 +126,20 @@ class UpdateCheckerTest {
         assertEquals("https://x/armv7.apk", UpdateChecker.newest(listOf(r), beta = false, abis = listOf("armeabi-v7a", "armeabi"), name = "Legato")?.apkUrl)
     }
 
+    @Test fun findsTheV109ReleaseWithItsLegatoApks() {
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.9","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.9","draft":false,"prerelease":false,"assets":[
+            {"name":"Legato-1.0.9-ARMv8.apk","browser_download_url":"https://x/armv8.apk","digest":"sha256:aaa"},
+            {"name":"Legato-1.0.9-ARMv7.apk","browser_download_url":"https://x/armv7.apk","digest":"sha256:bbb"}]}""")
+        assertTrue(UpdateChecker.isVersionTag("v1.0.9"))
+        assertTrue(UpdateChecker.isNewer("1.0.9", "1.0.8"))
+        assertEquals("Legato", BuildConfig.APK_NAME)
+        val found = UpdateChecker.newest(listOf(r), beta = false, abis = arm64, name = "Legato")
+        assertEquals("1.0.9", found?.version)
+        assertEquals("https://x/armv8.apk", found?.apkUrl)
+        assertEquals("sha256:aaa", found?.apkDigest)
+        assertEquals("https://x/armv7.apk", UpdateChecker.newest(listOf(r), beta = false, abis = listOf("armeabi-v7a", "armeabi"), name = "Legato")?.apkUrl)
+    }
+
     @Test fun digestHelperFormatsLowercaseHex() {
         assertEquals("00ff10", with(AppUpdater) { byteArrayOf(0, -1, 16).toHex() })
     }

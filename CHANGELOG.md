@@ -2,6 +2,11 @@
 
 Each release on GitHub shows its section below. The app shows it too when it offers the update. Every detail: [docs/CHANGELOG-full.md](docs/CHANGELOG-full.md).
 
+## 1.0.9
+
+- **Smaller developer builds**: the app no longer bundles the full Material Icons library; only the 225 icons Legato actually uses are compiled in (all checked to match the originals). Debug APKs are about 10 MB smaller. Signed release APKs were already trimmed by R8, so their size and the app's look are unchanged.
+- Internals: `versionCode` 209. Material Icons attribution added to `THIRD_PARTY_NOTICES.md`.
+
 ## 1.0.8
 
 - **Accessibility**: the seek bar, volume bar and equalizer sliders are now labelled and adjustable with TalkBack; the lyrics card's share and full-screen buttons announce what they do; the home-screen widget's play/pause button now says Play or Pause to match its state.
