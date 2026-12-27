@@ -79,6 +79,17 @@ Because playback goes through Spotify's own player, your plays are reported to S
 
 New versions are offered inside the app: one tap downloads and installs them.
 
+### Upgrading from 1.0.6 or earlier
+
+Version 1.0.7 uses Legato's own application id, `io.github.zhatex.legato`, instead of `app.myspoti`. Android treats it as a new app, so it cannot update the old one in place:
+
+1. Install Legato 1.0.7. It appears next to the old Legato app.
+2. Sign in to Spotify / YouTube Music again and re-add your extensions.
+3. Check whether there is anything in the old app you still need (downloads and settings are not transferred).
+4. Uninstall the old app (`app.myspoti`).
+
+The 1.0.6 updater may offer 1.0.7; installing it creates the new app and leaves the old one in place. Update the Wear OS app too. Pass links now use `legato://pass` and watch links use `/legato/...`; old `orpheon://pass` and `orpheon-pass:` QR codes are still accepted by the new phone app.
+
 ## Privacy
 
 - **Spotify** receives your plays, as with any Spotify client.

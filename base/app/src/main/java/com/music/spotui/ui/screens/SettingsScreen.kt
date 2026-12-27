@@ -768,7 +768,7 @@ private fun TransitionsRow() {
         OptionRow(stringResource(R.string.settings_automix_orpheon), stringResource(R.string.settings_automix_orpheon_detail),
             checked = automix.orpheon, onChecked = automix::changeOrpheon)
         // Each Orpheon idea on its own switch, only in the Mix Lab build, so their text is not translated.
-        if (app.myspoti.engine.BuildConfig.APPLICATION_ID == "app.myspoti.automixlab") {
+        if (app.myspoti.engine.BuildConfig.APPLICATION_ID == "io.github.zhatex.legato.automixlab") {
             for (idea in app.myspoti.automix.segue.MixIdea.values()) OptionRow(idea.title, idea.detail,
                 checked = automix.hasIdea(idea), enabled = automix.orpheon, onChecked = { automix.changeIdea(idea, it) })
         }

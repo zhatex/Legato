@@ -419,7 +419,7 @@ the client token SpotifyHttp keeps, through `SpotifyHttp.credentials()`; identit
 Chrome fingerprint (user agent, `sec-ch-ua*` client hints through `EngineConfig.clientHints`).
 
 Debug entry (debug builds only, `app/src/debug/.../NativeDebug.kt`, via `TestControlReceiver`):
-`adb shell am broadcast -a app.myspoti.TEST -p app.myspoti.dev --es cmd native-play --es arg spotify:track:<id>`
+`adb shell am broadcast -a io.github.zhatex.legato.TEST -p io.github.zhatex.legato --es cmd native-play --es arg spotify:track:<id>`
 or `tools/myspoti-cli native-play spotify:track:<id>`; then `native-pause`, `native-resume`,
 `native-seek <ms>`, `native-next [uri]`, `native-prev`, `native-transfer`, `native-stop`,
 `native-status`, `native-log [n]`. Every step is a `native:` line in the Logbook.

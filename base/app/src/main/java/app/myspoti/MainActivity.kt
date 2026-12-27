@@ -761,7 +761,7 @@ class MainActivity : AppCompatActivity() {
 
 
     /**
-     * Spotify links (open.spotify.com/...) play their item; a pass QR code (orpheon://pass?…) asks
+     * Spotify links (open.spotify.com/...) play their item; a pass QR code (legato://pass?…) asks
      * whether to send this phone's setup; voice search plays its best match.
      */
     private fun handle(intent: Intent?) {
@@ -769,7 +769,7 @@ class MainActivity : AppCompatActivity() {
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val link = intent.data?.toString() ?: return
-                // A pass QR code opened by the camera (orpheon://pass?…): its confirmation, never a send on its own.
+                // A pass QR code opened by the camera (legato://pass?…, or the old orpheon://pass?…): its confirmation, never a send on its own.
                 if (com.music.spotui.pass.PassLinks.offer(this, link, signedIn)) return
                 // A collaborative-playlist invitation (…?pt=) or a spotify.link short link: kept / resolved there.
                 if (com.music.spotui.data.api.InviteLinks.handle(link)) return

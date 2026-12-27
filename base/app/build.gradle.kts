@@ -22,7 +22,7 @@ val RELEASE_ABIS = listOf("arm64-v8a", "armeabi-v7a")
 val ABI_NAMES = mapOf("arm64-v8a" to "ARMv8", "armeabi-v7a" to "ARMv7")
 /**
  * The first word of a release's APK names (UpdateChecker reads it from BuildConfig.APK_NAME). It
- * follows the app id: Legato's own releases (app.myspoti, app.myspoti.stable) are "Legato-...",
+ * follows the app id: Legato's own releases (io.github.zhatex.legato) are "Legato-...",
  * so their update check, which installs only its own package, opens the release page for these
  * instead of trying an APK it cannot install over itself.
  */
@@ -38,17 +38,16 @@ android {
     namespace = "app.myspoti.engine"
     compileSdk = 37
 
-    // Two channels that install side by side: betas ("2.0.0-beta.3") stay "app.myspoti.beta",
-    // signed with the first key, as "Myspoti"; releases are "app.myspoti",
-    // signed with their own key, as "Myspoti".
+    // One app id for every channel (stable and beta updates install over each other, the channel is a
+    // setting in About), plus a separate id for the development Mix Lab build.
     // Local builds (no version given) are on the beta side, like the phone test builds.
     val version = (findProperty("appVersionName") as String?) ?: "1.0.6"
     // "-beta" as in UpdateChecker.isBeta, one predicate for the app id, the label and the log stripping.
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
         // One app for every channel: stable and beta updates install over each other (the channel is a
-        // setting in About), so both are "app.myspoti", signed with the same key.
-        applicationId = if (automixLab) "app.myspoti.automixlab" else "app.myspoti"
+        // setting in About), so both are "io.github.zhatex.legato", signed with the same key.
+        applicationId = if (automixLab) "io.github.zhatex.legato.automixlab" else "io.github.zhatex.legato"
         manifestPlaceholders["appLabel"] = if (automixLab) "Legato Mix Lab" else "Legato"
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()

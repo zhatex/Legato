@@ -10,18 +10,21 @@ import java.util.Base64
  * What the receiving device's QR code says: where it listens on the local network, its public
  * key, a one-time token and its name, as a link that a phone's camera (Samsung's, Google Lens)
  * opens in the app straight on the confirmation:
- * `orpheon://pass?v=1&a=192.168.1.20:41234&k=…&t=…&n=Living+room+TV`. An app scheme and not an
- * https link: the project has no web domain of its own to verify an App Link with. The codes of
- * before (`orpheon-pass:1?a=…`, the desktop app's until it moves to this one) still read.
+ * `legato://pass?v=1&a=192.168.1.20:41234&k=…&t=…&n=Living+room+TV`. An app scheme and not an
+ * https link: the project has no web domain of its own to verify an App Link with. The codes and
+ * links of before (`orpheon://pass?…` and `orpheon-pass:1?a=…`) still read.
  */
 data class PassInvite(val host: String, val port: Int, val key: ByteArray, val token: ByteArray, val name: String) {
     fun toText(): String = "$LINK?v=1&a=$host:$port&k=${b64(key)}&t=${b64(token)}&n=${URLEncoder.encode(name.take(40), "UTF-8")}"
 
     companion object {
         /** The app's own link scheme (the manifest's intent filter on MainActivity). */
-        const val LINK_SCHEME = "orpheon"
+        const val LINK_SCHEME = "legato"
         const val LINK_HOST = "pass"
         const val LINK = "$LINK_SCHEME://$LINK_HOST"
+        /** The link scheme of before, still read for older QR codes and links. */
+        const val LEGACY_LINK_SCHEME = "orpheon"
+        const val LEGACY_LINK = "$LEGACY_LINK_SCHEME://$LINK_HOST"
         /** The QR codes' text of before, still read by the app's scanner. */
         const val SCHEME = "orpheon-pass"
         private fun b64(b: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
@@ -32,18 +35,20 @@ data class PassInvite(val host: String, val port: Int, val key: ByteArray, val t
          * QR code, another host or scheme, a missing or malformed part, an address outside the
          * local network).
          */
+        private fun queryOf(t: String, prefix: String): String? {
+            // The scheme and the host as the link gives them, any case; then nothing but the query
+            // (legato://pass/x?… or legato://pass.evil?… are not this app's).
+            if (t.length <= prefix.length || !t.regionMatches(0, prefix, 0, prefix.length, ignoreCase = true)) return null
+            val rest = t.substring(prefix.length).removePrefix("/")
+            if (!rest.startsWith("?")) return null
+            return rest.substring(1).substringBefore('#')
+        }
+
         fun parse(text: String): PassInvite? = runCatching {
             val t = text.trim()
             val query = when {
                 t.startsWith("$SCHEME:1?") -> t.substringAfter('?')
-                // The scheme and the host as the link gives them, any case; then nothing but the query
-                // (orpheon://pass/x?… or orpheon://pass.evil?… are not this app's).
-                t.length > LINK.length && t.regionMatches(0, LINK, 0, LINK.length, ignoreCase = true) -> {
-                    val rest = t.substring(LINK.length).removePrefix("/")
-                    if (!rest.startsWith("?")) return null
-                    rest.substring(1).substringBefore('#')
-                }
-                else -> return null
+                else -> queryOf(t, LINK) ?: queryOf(t, LEGACY_LINK) ?: return null
             }
             val q = query.split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
             // A later version of the link that this app does not know: not guessed at.

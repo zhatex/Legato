@@ -41,7 +41,7 @@ object AppUpdater {
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state
 
-    private const val ACTION = "app.myspoti.UPDATE_STATUS"
+    private const val ACTION = "io.github.zhatex.legato.UPDATE_STATUS"
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     }

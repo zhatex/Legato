@@ -14,7 +14,7 @@ android {
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
         // As the phone's app (base/app): one package for every channel.
-        applicationId = "app.myspoti"
+        applicationId = "io.github.zhatex.legato"
         minSdk = 30
         targetSdk = 36
         versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 200

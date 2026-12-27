@@ -37,9 +37,9 @@ class NowPlayingWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val ACTION_PREVIOUS = "app.myspoti.widget.PREVIOUS"
-        private const val ACTION_TOGGLE = "app.myspoti.widget.TOGGLE"
-        private const val ACTION_NEXT = "app.myspoti.widget.NEXT"
+        private const val ACTION_PREVIOUS = "io.github.zhatex.legato.widget.PREVIOUS"
+        private const val ACTION_TOGGLE = "io.github.zhatex.legato.widget.TOGGLE"
+        private const val ACTION_NEXT = "io.github.zhatex.legato.widget.NEXT"
 
         private data class Shown(val title: String, val artist: String, val coverUrl: String?, val playing: Boolean)
 

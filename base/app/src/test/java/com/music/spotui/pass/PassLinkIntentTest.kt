@@ -31,17 +31,21 @@ class PassLinkIntentTest {
 
     @Test fun `the QR code's link opens the main activity, as the codes of before`() {
         assertEquals(listOf("app.myspoti.MainActivity"), opens(invite.toText()))
-        val old = invite.toText().replace("orpheon://pass?v=1&", "orpheon-pass:1?")
-        assertEquals(listOf("app.myspoti.MainActivity"), opens(old))
+        val oldCode = invite.toText().replace("legato://pass?v=1&", "orpheon-pass:1?")
+        assertEquals(listOf("app.myspoti.MainActivity"), opens(oldCode))
+        val oldLink = invite.toText().replace("legato://", "orpheon://")
+        assertEquals(listOf("app.myspoti.MainActivity"), opens(oldLink))
     }
 
     @Test fun `another link of the scheme opens nothing`() {
+        assertTrue(opens("legato://settings?x=1").isEmpty())
         assertTrue(opens("orpheon://settings?x=1").isEmpty())
         assertTrue(opens("https://example.com/pass").isEmpty())
     }
 
     @Test fun `only the pass's links are taken`() {
         assertTrue(PassLinks.isPassLink(invite.toText()))
+        assertTrue(PassLinks.isPassLink("legato://pass?broken"))
         assertTrue(PassLinks.isPassLink("orpheon://pass?broken"))
         assertTrue(PassLinks.isPassLink("orpheon-pass:1?a=1"))
         assertFalse(PassLinks.isPassLink("https://open.spotify.com/track/0000000000000000000000"))

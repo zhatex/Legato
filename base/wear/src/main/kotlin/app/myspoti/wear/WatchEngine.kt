@@ -143,7 +143,7 @@ class WatchPlaybackService : android.app.Service() {
 
     companion object {
         private const val CHANNEL = "playback"
-        const val ACTION_PAUSE = "app.myspoti.wear.PAUSE"
+        const val ACTION_PAUSE = "io.github.zhatex.legato.wear.PAUSE"
 
         /** Foreground while [playing]; gone a moment after it stops, with the engine's device. */
         fun follow(context: Context, playing: Boolean) {

@@ -156,7 +156,7 @@ fun PassSendConfirm(i: PassInvite, fromLink: Boolean, onDismiss: () -> Unit) {
 }
 
 /**
- * The pass QR codes opened as links (`orpheon://pass?…`, see [PassInvite]): a phone's camera
+ * The pass QR codes opened as links (`legato://pass?…`, old `orpheon://pass?…` still read; see [PassInvite]): a phone's camera
  * scans the code of a TV, a computer or another phone and the app opens on the confirmation,
  * without going through the settings. A link only ever asks: nothing is sent before the user's
  * yes, a link that is not a whole invitation for the local network is refused, and a phone not
@@ -169,7 +169,9 @@ object PassLinks {
     /** A link of the pass's schemes (well formed or not): this app's to answer, never another handler's. */
     fun isPassLink(link: String): Boolean {
         val l = link.trim()
-        return l.startsWith("${PassInvite.LINK_SCHEME}:", ignoreCase = true) || l.startsWith("${PassInvite.SCHEME}:", ignoreCase = true)
+        return l.startsWith("${PassInvite.LINK_SCHEME}:", ignoreCase = true) ||
+            l.startsWith("${PassInvite.LEGACY_LINK_SCHEME}:", ignoreCase = true) ||
+            l.startsWith("${PassInvite.SCHEME}:", ignoreCase = true)
     }
 
     /** Takes [link] when it is a pass link (true), and puts it up for confirmation when it can be. */

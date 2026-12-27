@@ -121,11 +121,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
+                    android:scheme="legato"
+                    android:host="pass" />
+            </intent-filter>
+            <!-- The pass codes of before (orpheon://pass?… and orpheon-pass:1?…, the old scheme and the
+                 desktop app's): still opened the same way where a scanner offers them. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
                     android:scheme="orpheon"
                     android:host="pass" />
             </intent-filter>
-            <!-- The pass codes of before (orpheon-pass:1?…, the desktop app's until it shows the link
-                 above): opened the same way where a scanner offers it. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -271,15 +279,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_now_playing_info" />
         </receiver>
-        <!-- The watch's app (same id and signature) asks for the account's session, playlists, songs and extensions. -->
+        <!-- The watch's app (same id and signature) asks for the account's session, playlists, songs and extensions.
+             The /orpheon paths are still taken from a watch app not updated yet. -->
         <service android:name="com.music.spotui.wear.WearLinkService" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/legato" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/orpheon" />
             </intent-filter>
             <!-- The extensions, too large for a message, go to the watch through a channel. -->
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/legato" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/orpheon" />
             </intent-filter>
         </service>
