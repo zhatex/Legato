@@ -74,7 +74,7 @@ class SoftwareAttestation(private val dir: File, private val log: (extensionId: 
 
         /** A self-signed X.509 v3 certificate over [pair]'s public key, valid for ten years, signed with its private key. */
         internal fun selfSigned(extensionId: String, pair: KeyPair, challenge: ByteArray): ByteArray {
-            val name = seq(set(seq(oid(COMMON_NAME), tlv(0x0C, "Myspoti desktop TEST-ONLY software key ($extensionId)".toByteArray()))))
+            val name = seq(set(seq(oid(COMMON_NAME), tlv(0x0C, "Legato desktop TEST-ONLY software key ($extensionId)".toByteArray()))))
             val now = System.currentTimeMillis()
             val validity = seq(utcTime(now - 60_000), utcTime(now + 10L * 365 * 24 * 3_600_000))
             val marker = ("myspoti-software-test-only;challenge=" + Base64.getEncoder().encodeToString(challenge)).toByteArray()

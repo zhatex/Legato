@@ -56,7 +56,7 @@ def payload(release):
         fields.append({"name": "Download", "value": f"[{apk['name']}]({apk['browser_download_url']}) ({size:.1f} MB)", "inline": True})
     fields.append({"name": "Release", "value": f"[{tag} on GitHub]({url})", "inline": True})
     return {
-        "username": "Myspoti",
+        "username": "Legato",
         "avatar_url": LOGO,
         "content": f"**Myspoti {version}** is out.",
         "allowed_mentions": {"parse": []},

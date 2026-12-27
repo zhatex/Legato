@@ -111,6 +111,8 @@ jobs:
           # (Settings > Accounts > Scrobble; ListenBrainz works without keys).
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          # Optional: GitHub OAuth app client ID for extension ratings (empty hides the sign-in).
+          GITHUB_CLIENT_ID: ${{ secrets.GITHUB_CLIENT_ID }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           # One build, every APK (ABI splits), same versionCode, named by :app:collectApks:

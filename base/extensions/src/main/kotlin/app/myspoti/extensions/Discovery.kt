@@ -287,14 +287,20 @@ object Ranking {
 /**
  * Rating with 👍 / 👎 needs a GitHub account: the app signs in with GitHub's device flow (the
  * user types a short code on github.com, no password in the app) and reacts on the ratings
- * issue. The tokens of the Myspoti Extensions OAuth app expire (8 hours): a reaction answered
- * 401 simply runs the device flow again. While [GITHUB_CLIENT_ID] is empty the rate buttons
- * are hidden; reading the counts never needs an account.
+ * issue. The tokens of the OAuth app expire (8 hours): a reaction answered 401 simply runs
+ * the device flow again. The client ID comes from the app's build config
+ * (`BuildConfig.GITHUB_CLIENT_ID`, set with `-PgithubClientId` or `GITHUB_CLIENT_ID`); while
+ * [clientId] is empty the rate buttons and sign-in are hidden, and reading the counts never
+ * needs an account.
  */
 object GitHubAuth {
-    const val GITHUB_CLIENT_ID = "Ov23liFBqyO4elV0s5gq"
+    /** Configured by the app from its build config; empty means GitHub sign-in is off. */
+    @Volatile var clientId: String = ""
+        private set
 
-    val enabled: Boolean get() = GITHUB_CLIENT_ID.isNotEmpty()
+    fun configure(id: String) { clientId = id.trim() }
+
+    val enabled: Boolean get() = clientId.isNotEmpty()
 
     const val DEVICE_CODE_URL = "https://github.com/login/device/code"
     const val TOKEN_URL = "https://github.com/login/oauth/access_token"
@@ -302,10 +308,10 @@ object GitHubAuth {
     /** Reacting on public issues: the narrowest scope that allows it. */
     const val SCOPE = "public_repo"
 
-    fun deviceCodeBody(): String = "client_id=$GITHUB_CLIENT_ID&scope=$SCOPE"
+    fun deviceCodeBody(): String = "client_id=$clientId&scope=$SCOPE"
 
     fun tokenBody(deviceCode: String): String =
-        "client_id=$GITHUB_CLIENT_ID&device_code=$deviceCode&grant_type=urn:ietf:params:oauth:grant-type:device_code"
+        "client_id=$clientId&device_code=$deviceCode&grant_type=urn:ietf:params:oauth:grant-type:device_code"
 
     /** What GitHub answers the first call: the code the user types at [verificationUri]. */
     @Serializable

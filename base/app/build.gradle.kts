@@ -68,6 +68,9 @@ android {
         // Empty: Last.fm is not offered in this build (ListenBrainz still is).
         buildConfigField("String", "LASTFM_API_KEY", "\"${(findProperty("lastfmApiKey") as String?) ?: System.getenv("LASTFM_API_KEY") ?: ""}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${(findProperty("lastfmSecret") as String?) ?: System.getenv("LASTFM_SECRET") ?: ""}\"")
+        // GitHub sign-in for extension ratings (OAuth app with device flow enabled), from
+        // -PgithubClientId or GITHUB_CLIENT_ID. Empty: rating and sign-in are hidden.
+        buildConfigField("String", "GITHUB_CLIENT_ID", "\"${(findProperty("githubClientId") as String?) ?: System.getenv("GITHUB_CLIENT_ID") ?: ""}\"")
         // -Pabis=arm64-v8a: one APK for one phone (the test builds). Without it, the ABI splits below.
         (findProperty("abis") as String?)?.let { ndk { abiFilters += it.split(",") } }
         // On-device tests (codecs): ./gradlew connectedDebugAndroidTest

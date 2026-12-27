@@ -166,7 +166,7 @@ object Scrobbler {
 
     private fun meta(title: String, artist: String, album: String, durationMs: Long) = JSONObject()
         .put("artist_name", artist).put("track_name", title).apply { if (album.isNotBlank()) put("release_name", album) }
-        .put("additional_info", JSONObject().put("submission_client", "Myspoti").put("submission_client_version", BuildConfig.VERSION_NAME)
+        .put("additional_info", JSONObject().put("submission_client", "Legato").put("submission_client_version", BuildConfig.VERSION_NAME)
             .apply { if (durationMs > 0) put("duration_ms", durationMs) })
 
     // ── ListenBrainz ──

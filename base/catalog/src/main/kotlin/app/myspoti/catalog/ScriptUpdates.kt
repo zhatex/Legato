@@ -29,9 +29,6 @@ const val CATALOG_API_VERSION = 1
 /** The version of the scripts bundled in the resources. A downloaded set has to be newer. */
 const val BUNDLED_SCRIPTS_VERSION = 1
 
-/** Where the sets are published. The repository name is not final: change it here only. */
-const val SCRIPTS_BASE_URL = "https://raw.githubusercontent.com/kota-zo/myspoti-metadata/main/"
-
 /** ECDSA P-256 (X.509 SubjectPublicKeyInfo, base64). The private half is kept outside the repository. */
 const val SCRIPTS_PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7K1uWFA/4IEU1oT31UJQ6HHEj0IlD4xgyVmzojN4Z1xp8VfCo5M+W4wKXl1hpR0pGGFOMI0WskxnVkNjobqLbA=="
 
@@ -184,7 +181,7 @@ class ScriptUpdater(
     private val fetch: Fetch,
     private val store: ScriptStore,
     private val verifier: ScriptVerifier,
-    private val baseUrl: String = SCRIPTS_BASE_URL,
+    private val baseUrl: String,
     private val allowLocalhost: Boolean = false,
 ) {
     suspend fun update(): UpdateResult {

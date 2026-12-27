@@ -925,7 +925,7 @@ Rules, all enforced by the app:
   IPv4 literals in 0/8, 10/8, 127/8, 169.254/16, 172.16/12, 192.168/16, and every IPv6 literal.
 - No cookies, no cache, no account. Redirects are not followed: you receive the 3xx and its
   `location` header. The headers `host`, `content-length`, `connection`, `cookie`,
-  `transfer-encoding` are dropped. The default `User-Agent` is `Myspoti-Extension/1 (<id>)`.
+  `transfer-encoding` are dropped. The default `User-Agent` is `Legato-Extension/1 (<id>)`.
 - Timeout: `timeout` in ms, default 15000, kept between 1000 and 20000 and cut to what is left of
   the call's time. Response body: 5 MB at most.
 - 120 requests per minute (sliding window): over that, `"more than 120 requests in a minute"`.
@@ -1503,7 +1503,7 @@ box as the install prompt, and **Accept** (enabled once the box is ticked) / **K
 stays on the phone: **Revert to X** on the extension's page brings it back in one tap (and the
 version left is not reapplied by itself).
 
-**Kill switch.** Once a day the app reads `blocked.json` from `kota-zo/myspoti-extensions` (a
+**Kill switch.** Once a day the app reads `extensions/blocked.json` from `zhatex/Myspot` (a
 missing file is an empty list): `{ "blocked": [{ "id": "…", "sha256": ["…"], "reason": "…" }],
 "flagged": [{ "id": "…", "reason": "…" }] }`. A blocked id (every package, or the hashes listed) is
 turned off with a notice and cannot be turned on, installed or reverted to; a flagged one (reported
@@ -1525,14 +1525,14 @@ signs in with GitHub (device code, no password in the app) once that is enabled.
 
 Hidden behind **Show all**: blocked or flagged extensions, a score under 0.4 with 10 votes or more,
 and repositories not updated for 18 months. Every store page has **Report**: it opens a prefilled
-report form (`report-extension.yml`) on `kota-zo/myspoti-extensions` in the browser (the extension's id, version, repository and
+report form (`report-extension.yml`) on `zhatex/Myspot` in the browser (the extension's id, version, repository and
 sha256; nothing about the user).
 
 ### 9.3 Publish in 5 minutes
 
 Nobody approves an extension: you publish it in your own GitHub repository, and the store finds it
-by its topic. Myspoti does not host, review or endorse third-party extensions; read the
-[policy](https://github.com/kota-zo/myspoti-extensions/blob/main/POLICY.md) (no DRM circumvention,
+by its topic. Legato does not host, review or endorse third-party extensions; read the
+[policy](https://github.com/zhatex/Myspot/blob/main/docs/extensions/POLICY.md) (no DRM circumvention,
 piracy, credential theft, fake plays, malware) before you publish.
 
 1. **Start from the template**, `github.com/kota-zo/myspoti-extension-template` (to be published):
@@ -1566,11 +1566,10 @@ Changing an action, a host or a `why` in an update is fine: users are asked once
 words. Keep `id` and the repository: a changed one is shown as a different source.
 
 **Reports and takedowns.** The Report button on a store page opens the report form of
-`kota-zo/myspoti-extensions` (prefilled with the id, version, source and sha256); reports, legal
-notices and counter-notices can also go to myspoti.app@gmail.com. On a valid report the owner adds
-the extension to `blocked.json` (turned off on every phone, with the reason) or `flagged` (hidden
-from the store); see `POLICY.md` and `REPORTING.md` in that repository. The same repository can also
-list "verified" extensions in its `index.json` (optional, the owner's choice; the app shows it in the
+`zhatex/Myspot` (prefilled with the id, version, source and sha256). On a valid report the owner adds
+the extension to `extensions/blocked.json` (turned off on every phone, with the reason) or `flagged` (hidden
+from the store); see `docs/extensions/POLICY.md`. The same repository can also list "verified"
+extensions in `extensions/index.json` (optional, the owner's choice; the app shows it in the
 store only when it lists at least one).
 
 

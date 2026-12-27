@@ -168,13 +168,21 @@ class GitHubTest {
     }
 
     @Test fun deviceFlowAnswersAreRead() {
-        assertTrue(GitHubAuth.enabled)
-        assertTrue(GitHubAuth.tokenBody("d").startsWith("client_id=Ov23liFBqyO4elV0s5gq&"))
-        assertEquals(GitHubAuth.Poll.Token("gho_x"), GitHubAuth.parsePoll("""{ "access_token": "gho_x", "token_type": "bearer" }"""))
-        assertEquals(GitHubAuth.Poll.Pending, GitHubAuth.parsePoll("""{ "error": "authorization_pending" }"""))
-        assertEquals(GitHubAuth.Poll.SlowDown, GitHubAuth.parsePoll("""{ "error": "slow_down" }"""))
-        assertTrue(GitHubAuth.parsePoll("""{ "error": "access_denied" }""") is GitHubAuth.Poll.Failed)
-        assertEquals("ABCD-1234", GitHubAuth.parseDeviceCode("""{ "device_code": "d", "user_code": "ABCD-1234", "verification_uri": "https://github.com/login/device" }""").userCode)
+        GitHubAuth.configure("")
+        assertFalse(GitHubAuth.enabled)
+        GitHubAuth.configure("test-client-id")
+        try {
+            assertTrue(GitHubAuth.enabled)
+            assertTrue(GitHubAuth.deviceCodeBody().startsWith("client_id=test-client-id&scope=public_repo"))
+            assertTrue(GitHubAuth.tokenBody("d").startsWith("client_id=test-client-id&"))
+            assertEquals(GitHubAuth.Poll.Token("gho_x"), GitHubAuth.parsePoll("""{ "access_token": "gho_x", "token_type": "bearer" }"""))
+            assertEquals(GitHubAuth.Poll.Pending, GitHubAuth.parsePoll("""{ "error": "authorization_pending" }"""))
+            assertEquals(GitHubAuth.Poll.SlowDown, GitHubAuth.parsePoll("""{ "error": "slow_down" }"""))
+            assertTrue(GitHubAuth.parsePoll("""{ "error": "access_denied" }""") is GitHubAuth.Poll.Failed)
+            assertEquals("ABCD-1234", GitHubAuth.parseDeviceCode("""{ "device_code": "d", "user_code": "ABCD-1234", "verification_uri": "https://github.com/login/device" }""").userCode)
+        } finally {
+            GitHubAuth.configure("")
+        }
     }
 
     // ── Sources ──
@@ -205,12 +213,12 @@ class GitHubTest {
         assertEquals("new/ext", GitHub.repoOf("https://codeload.github.com/new/ext/zip/refs/heads/main"))
         assertNull(GitHub.repoOf("https://objects.githubusercontent.com/x/y"))
         val report = GitHub.reportUrl("a.b.c", "1.0", "me/ext", "ff")
-        assertTrue(report.startsWith("https://github.com/kota-zo/myspoti-extensions/issues/new?template=report-extension.yml&labels=report&title=Report%3A%20a.b.c&extension=a.b.c&version=1.0"))
+        assertTrue(report.startsWith("https://github.com/zhatex/Myspot/issues/new?template=report-extension.yml&labels=report&title=Report%3A%20a.b.c&extension=a.b.c&version=1.0"))
         assertTrue(report.endsWith("&source=https%3A%2F%2Fgithub.com%2Fme%2Fext&sha256=ff"))
         assertFalse(report.contains(' '))
     }
 
-    /** The files of the official repository (kota-zo/myspoti-extensions) are read by the app as they are. */
+    /** The files of the official repository (zhatex/Myspot, extensions/) are read by the app as they are. */
     @Test fun theOfficialRepositoryFilesAreReadByTheApp() {
         val blocked = BlockList.parse("""{ "blocked": [ { "id": "io.github.a.b", "reason": "x" }, { "id": "io.github.c.d", "sha256": ["AB"], "reason": "y" } ], "flagged": [ { "id": "io.github.e.f", "reason": "z" } ] }""")
         assertNotNull(blocked.blocks("io.github.a.b", "anything"))

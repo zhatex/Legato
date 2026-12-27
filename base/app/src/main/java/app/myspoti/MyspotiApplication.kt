@@ -21,6 +21,8 @@ import kotlinx.coroutines.launch
 class MyspotiApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // GitHub sign-in for extension ratings: blank client ID hides the rating/sign-in buttons.
+        app.myspoti.extensions.GitHubAuth.configure(app.myspoti.engine.BuildConfig.GITHUB_CLIENT_ID)
         // A crash or a freeze of the last run, back in this run's diagnostic report.
         app.myspoti.host.android.LastExit.install(this)
         app.myspoti.power.EnergySettings.init(this)

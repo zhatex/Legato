@@ -35,7 +35,7 @@ object ExtensionStore {
      * The official repository: always read, shown only once it lists an extension (never
      * removable). Each extension in it is reviewed (one pull request per extension).
      */
-    const val OFFICIAL_REPO = "https://raw.githubusercontent.com/kota-zo/myspoti-extensions/main/index.json"
+    const val OFFICIAL_REPO = "https://raw.githubusercontent.com/zhatex/Myspot/main/extensions/index.json"
 
     /** One repository's index: [catalog] once read, [error] if it could not be. */
     data class Repo(val url: String, val catalog: Catalog? = null, val error: String? = null, val loading: Boolean = false)
@@ -165,7 +165,7 @@ object ExtensionStore {
     /** How many discovered extensions "Show all" would add. */
     fun hiddenCount(): Int = discovered(true).size - discovered(false).size
 
-    // ── Rating (hidden while [GitHubAuth.GITHUB_CLIENT_ID] is empty) ──
+    // ── Rating (hidden while [GitHubAuth.clientId] is empty) ──
 
     private val tokenFile get() = File(Extensions.dir, "github_token")
 

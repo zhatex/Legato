@@ -127,10 +127,10 @@ data class Origin(
 /** The constants shared by the app and the tools: the official repository, the package's name in a release. */
 object GitHub {
     /** The official repository: its `blocked.json` turns extensions off everywhere, the store's reports go to it. */
-    const val OFFICIAL_REPO = "kota-zo/myspoti-extensions"
+    const val OFFICIAL_REPO = "zhatex/Myspot"
 
     /** The kill switch, read once a day; a 404 (not created yet) is an empty list. */
-    const val BLOCKED_URL = "https://raw.githubusercontent.com/$OFFICIAL_REPO/main/blocked.json"
+    const val BLOCKED_URL = "https://raw.githubusercontent.com/$OFFICIAL_REPO/main/extensions/blocked.json"
 
     /** The package an author attaches to a release, when they do: else the release's archive is read. */
     const val ASSET = "extension.zip"
