@@ -1,0 +1,23 @@
+# Hand-written cold-start baseline profile for Legato.
+#
+# It covers only the classes started or drawn first (application start, the Compose entry, the
+# home screens and their navigation). The dependencies (Compose, AndroidX, ...) already ship their
+# own rules, which AGP merges with this file. Replace or extend this list with a profile recorded
+# by a BaselineProfileRule run on a real phone when one is available; wildcards are expanded by
+# AGP's expandReleaseArtProfileWildcards task and rewritten by R8 for the obfuscated release build.
+
+HSPLapp/myspoti/MyspotiApplication;->**(**)**
+HSPLapp/myspoti/MainActivity;->**(**)**
+HSPLapp/myspoti/host/android/MyspotiRuntime;->**(**)**
+HSPLcom/music/spotui/AppKt;->**(**)**
+HSPLcom/music/spotui/di/Graph;->**(**)**
+HSPLcom/music/spotui/ui/theme/**;->**(**)**
+HSPLcom/music/spotui/ui/look/LookKt;->**(**)**
+HSPLcom/music/spotui/ui/components/WindowSizeKt;->**(**)**
+HSPLcom/music/spotui/ui/navigation/**;->**(**)**
+HSPLcom/music/spotui/ui/screens/Onboarding;->**(**)**
+HSPLcom/music/spotui/ui/screens/Setup;->**(**)**
+HSPLcom/music/spotui/ui/screens/WelcomeScreenKt;->**(**)**
+HSPLcom/music/spotui/ui/screens/HomeScreenKt;->**(**)**
+HSPLcom/music/spotui/ui/viewmodel/HomeViewModel;->**(**)**
+HSPLcom/music/spotui/ui/immersive/screens/ImmersiveHomeScreenKt;->**(**)**
