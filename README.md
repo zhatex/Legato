@@ -1,4 +1,4 @@
-# MySpot
+# Legato
 
 [![Release](https://img.shields.io/github/v/release/zhatex/Myspot)](https://github.com/zhatex/Myspot/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/github/license/zhatex/Myspot)](LICENSE)
@@ -12,17 +12,17 @@ No ads added by the app, no tracking, nothing sent to the developer. A free Spot
   <a href="https://github.com/zhatex/Myspot/releases/latest"><b>⬇ Download the latest release</b></a>
 </p>
 
-> MySpot is a community fork of [Orpheon](https://github.com/kota-zo/Orpheon) (formerly [Myspoti](https://github.com/kota-zo/myspoti)) by kota-zo and its contributors, released under GPL-3.0. See [Origin](#origin) and [Credits](#credits).
+> Legato is a community fork of [Orpheon](https://github.com/kota-zo/Orpheon) (formerly [Myspoti](https://github.com/kota-zo/myspoti)) by kota-zo and its contributors, released under GPL-3.0. See [Origin](#origin) and [Credits](#credits).
 
 ---
 
 ## Origin
 
-MySpot is based on [Orpheon](https://github.com/kota-zo/Orpheon), an extension-based music player for Android, Android TV and Wear OS created by kota-zo and contributors. The project began as [Myspoti](https://github.com/kota-zo/myspoti) and was renamed Orpheon for version 1.0.0 by community choice. It is free software under GPL-3.0; the original source and release notes are available on the [Orpheon repository](https://github.com/kota-zo/Orpheon).
+Legato is based on [Orpheon](https://github.com/kota-zo/Orpheon), an extension-based music player for Android, Android TV and Wear OS created by kota-zo and contributors. The project began as [Myspoti](https://github.com/kota-zo/myspoti) and was renamed Orpheon for version 1.0.0 by community choice. It is free software under GPL-3.0; the original source and release notes are available on the [Orpheon repository](https://github.com/kota-zo/Orpheon).
 
 ## How it works
 
-You sign in on Spotify's own login page, so the app never sees your password. Behind the scenes, Spotify's official Web Player plays the music in a hidden view, using your phone's DRM. MySpot draws its own native screens on top and controls it.
+You sign in on Spotify's own login page, so the app never sees your password. Behind the scenes, Spotify's official Web Player plays the music in a hidden view, using your phone's DRM. Legato draws its own native screens on top and controls it.
 
 Because playback goes through Spotify's own player, your plays are reported to Spotify just like in a browser. They count for the artists, in your listening history and in your Wrapped.
 
@@ -70,10 +70,10 @@ Because playback goes through Spotify's own player, your plays are reported to S
 
 | File | For |
 |---|---|
-| `MySpot-<version>-ARMv8.apk` | Most phones from the last ten years (64-bit). **Pick this one if unsure.** |
-| `MySpot-<version>-ARMv7.apk` | Older or entry-level 32-bit phones |
-| `MySpot-<version>-universal.apk` | Both of the above in one larger file |
-| `MySpot-<version>-TV.apk` | Android TV and Google TV |
+| `Legato-<version>-ARMv8.apk` | Most phones from the last ten years (64-bit). **Pick this one if unsure.** |
+| `Legato-<version>-ARMv7.apk` | Older or entry-level 32-bit phones |
+| `Legato-<version>-universal.apk` | Both of the above in one larger file |
+| `Legato-<version>-TV.apk` | Android TV and Google TV |
 
 New versions are offered inside the app: one tap downloads and installs them.
 
@@ -88,16 +88,16 @@ New versions are offered inside the app: one tap downloads and installs them.
 ## FAQ
 
 **Is it safe for my account?**
-MySpot talks to Spotify the same way the Web Player does, and you sign in on Spotify's own page. On a free account, ads are blocked during playback: ad media and tracking requests are refused, the page's ad managers are switched off, ad breaks are muted and left out of Spotify's queue replies, and a break that still gets through is skipped to the next song. A Premium account is left untouched. See the [disclaimer](#disclaimer).
+Legato talks to Spotify the same way the Web Player does, and you sign in on Spotify's own page. On a free account, ads are blocked during playback: ad media and tracking requests are refused, the page's ad managers are switched off, ad breaks are muted and left out of Spotify's queue replies, and a break that still gets through is skipped to the next song. A Premium account is left untouched. See the [disclaimer](#disclaimer).
 
 **Spotify's sign-in page fails (“Something went wrong”, Google is blocked, or it never finishes). What can I do?**
-MySpot detects the failure and offers **Use Spotify cookie** instead. On a computer, sign in at [open.spotify.com](https://open.spotify.com), open Developer tools (F12) → Application/Storage → Cookies → `https://open.spotify.com`, copy the **Value** of the `sp_dc` cookie, and paste it into MySpot. MySpot tests the cookie by loading the real Spotify session: a wrong or expired cookie is removed automatically, and a valid one is kept. The `sp_dc` cookie is a live session credential — treat it like your password, never share it, and sign out of that browser only after you no longer need the cookie. This is a workaround for Spotify's broken embedded-browser login, not a bypass of Spotify authentication.
+Legato detects the failure and offers **Use Spotify cookie** instead. On a computer, sign in at [open.spotify.com](https://open.spotify.com), open Developer tools (F12) → Application/Storage → Cookies → `https://open.spotify.com`, copy the **Value** of the `sp_dc` cookie, and paste it into Legato. Legato tests the cookie by loading the real Spotify session: a wrong or expired cookie is removed automatically, and a valid one is kept. The `sp_dc` cookie is a live session credential — treat it like your password, never share it, and sign out of that browser only after you no longer need the cookie. This is a workaround for Spotify's broken embedded-browser login, not a bypass of Spotify authentication.
 
 **How do I switch to another Spotify account?**
-Open the profile sheet behind your avatar → **Accounts** → **Add account**, and sign in to the other account. Each account stays signed in in its own WebView profile. Tap an account in the list (or its **Switch account** row) and confirm to switch back; the app restarts on that account with its own downloads, history and settings. You can also remove an account from the list. Version 1.0.2 fixes account switches that dropped the account in use when its profile had not been saved yet or waited for the wrong token. Version 1.0.3 brings back the original Myspoti wave launcher icon and restores ad blocking while playing music on free accounts.
+Open the profile sheet behind your avatar → **Accounts** → **Add account**, and sign in to the other account. Each account stays signed in in its own WebView profile. Tap an account in the list (or its **Switch account** row) and confirm to switch back; the app restarts on that account with its own downloads, history and settings. You can also remove an account from the list. Version 1.0.2 fixes account switches that dropped the account in use when its profile had not been saved yet or waited for the wrong token. Version 1.0.3 brings back the original Myspoti wave launcher icon and restores ad blocking while playing music on free accounts. Version 1.0.4 renames the app to Legato (same package `app.myspoti` and signing key, so it updates in place and keeps your accounts, downloads and settings).
 
 **How do I connect YouTube Music?**
-Choose **Music account → YouTube Music** (in first-run setup or Settings) and sign in with your Google account. If Google blocks its sign-in page inside the app, a popup offers **Use cookies**: on a computer, sign in at [music.youtube.com](https://music.youtube.com), open Developer tools (F12) → Network, reload, select a `music.youtube.com` request, and copy the whole **Cookie** request header (including `SAPISID`, `SID` and the other cookies). Paste it into MySpot and tap **Connect**. MySpot verifies the cookies with YouTube Music before replacing the current session, keeps them on the phone, and signs out again from Settings. Treat the cookie like your password.
+Choose **Music account → YouTube Music** (in first-run setup or Settings) and sign in with your Google account. If Google blocks its sign-in page inside the app, a popup offers **Use cookies**: on a computer, sign in at [music.youtube.com](https://music.youtube.com), open Developer tools (F12) → Network, reload, select a `music.youtube.com` request, and copy the whole **Cookie** request header (including `SAPISID`, `SID` and the other cookies). Paste it into Legato and tap **Connect**. Legato verifies the cookies with YouTube Music before replacing the current session, keeps them on the phone, and signs out again from Settings. Treat the cookie like your password.
 
 **My Spotify account switch / YouTube Music sign-in still fails. What can I do?**
 Update to the latest release and, if needed, sign out of YouTube Music and reconnect with cookies. Report it with Settings → **Export a diagnostic report**; the report never includes your passwords or cookies.
@@ -106,9 +106,9 @@ Update to the latest release and, if needed, sign out of YouTube Music and recon
 Some new or free accounts are refused by Spotify. Go to Settings → **Export a diagnostic report** and attach it to a [GitHub issue](https://github.com/zhatex/Myspot/issues). The report contains the app's recent log and your phone model, never your password or login tokens.
 
 **Do downloaded songs count in my Wrapped?**
-No. Downloaded songs play from your phone and aren't reported to Spotify. They still count in MySpot's own recap. Streamed songs count as usual.
+No. Downloaded songs play from your phone and aren't reported to Spotify. They still count in Legato's own recap. Streamed songs count as usual.
 
-**Does MySpot download Spotify audio?**
+**Does Legato download Spotify audio?**
 No. There's no DRM circumvention. Offline files come only from a download-source extension you choose to install.
 
 ## Building from source
@@ -125,7 +125,7 @@ Release APKs (signed with your own key in `base/keystore/keystore.properties`):
 
 ```bash
 cd base
-./gradlew assembleRelease collectApks -PappVersionName=1.0.3 -PappVersionCode=203
+./gradlew assembleRelease collectApks -PappVersionName=1.0.4 -PappVersionCode=204
 ```
 
 Last.fm scrobbling needs API credentials from [last.fm/api/account/create](https://www.last.fm/api/account/create); pass them as `-PlastfmApiKey=… -PlastfmSecret=…` (or `LASTFM_API_KEY` / `LASTFM_SECRET` environment variables / repository secrets). Without them Last.fm is hidden and ListenBrainz still works.
@@ -150,7 +150,7 @@ More details: [`base/api-spotify/README.md`](base/api-spotify/README.md) and [`d
 
 Bug reports, ideas and pull requests are welcome in [issues](https://github.com/zhatex/Myspot/issues). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-If you enjoy MySpot, a ⭐ on GitHub helps other people find it.
+If you enjoy Legato, a ⭐ on GitHub helps other people find it.
 
 ## Credits
 
@@ -169,7 +169,7 @@ Full notices: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
-MySpot is not affiliated with, endorsed by or connected to Spotify, Orpheon, or any streaming service or content provider. Spotify is a trademark of Spotify AB. MySpot hosts no content and ships no audio or download source of its own; extensions are made and published by third parties, and you are responsible for the sources you use.
+Legato is not affiliated with, endorsed by or connected to Spotify, Orpheon, or any streaming service or content provider. Spotify is a trademark of Spotify AB. Legato hosts no content and ships no audio or download source of its own; extensions are made and published by third parties, and you are responsible for the sources you use.
 
 Blocking ads goes against Spotify's Terms of Use, and Spotify may suspend accounts that do it. Use this app at your own risk. If you can, support artists with Premium or by buying their music.
 

@@ -22,11 +22,11 @@ val RELEASE_ABIS = listOf("arm64-v8a", "armeabi-v7a")
 val ABI_NAMES = mapOf("arm64-v8a" to "ARMv8", "armeabi-v7a" to "ARMv7")
 /**
  * The first word of a release's APK names (UpdateChecker reads it from BuildConfig.APK_NAME). It
- * follows the app id: MySpot's own releases (app.myspoti, app.myspoti.stable) are "MySpot-...",
+ * follows the app id: Legato's own releases (app.myspoti, app.myspoti.stable) are "Legato-...",
  * so their update check, which installs only its own package, opens the release page for these
  * instead of trying an APK it cannot install over itself.
  */
-val APK_NAME = "MySpot"
+val APK_NAME = "Legato"
 
 android {
     testOptions {
@@ -42,21 +42,21 @@ android {
     // signed with the first key, as "Myspoti"; releases are "app.myspoti",
     // signed with their own key, as "Myspoti".
     // Local builds (no version given) are on the beta side, like the phone test builds.
-    val version = (findProperty("appVersionName") as String?) ?: "1.0.3"
+    val version = (findProperty("appVersionName") as String?) ?: "1.0.4"
     // "-beta" as in UpdateChecker.isBeta, one predicate for the app id, the label and the log stripping.
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
         // One app for every channel: stable and beta updates install over each other (the channel is a
         // setting in About), so both are "app.myspoti", signed with the same key.
         applicationId = if (automixLab) "app.myspoti.automixlab" else "app.myspoti"
-        manifestPlaceholders["appLabel"] = if (automixLab) "MySpot Mix Lab" else "MySpot"
+        manifestPlaceholders["appLabel"] = if (automixLab) "Legato Mix Lab" else "Legato"
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()
         // Android 8.0+: newer features check Build.VERSION where they need API 29+.
         minSdk = 26
         targetSdk = 36
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
-        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 203
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 204
         versionName = version
         // GitHub "owner/repo" whose releases the app checks for updates; empty = off
         // (local builds). CI sets it to the repository it builds.
@@ -105,7 +105,7 @@ android {
 
     buildTypes {
         debug {
-            manifestPlaceholders["appLabel"] = if (automixLab) "MySpot Mix Lab" else "MySpot"
+            manifestPlaceholders["appLabel"] = if (automixLab) "Legato Mix Lab" else "Legato"
             manifestPlaceholders["cliEnabled"] = "true"
             buildConfigField("String", "UPDATE_REPO", "\"\"")
         }
@@ -116,7 +116,7 @@ android {
             // -PoverDev: the optimised build under the dev app's id, to measure the speed of a
             // beta on the test phone without replacing the signed beta installed there.
             if (findProperty("overDev") != null && !automixLab) {
-                manifestPlaceholders["appLabel"] = "MySpot"
+                manifestPlaceholders["appLabel"] = "Legato"
                 buildConfigField("String", "UPDATE_REPO", "\"\"")
             }
             // The Mix Lab stays drivable from the CLI in its optimised build, as in its debug one.
@@ -251,7 +251,7 @@ dependencies {
  */
 tasks.register("collectApks") {
     mustRunAfter("assembleRelease")
-    val version = (findProperty("appVersionName") as String?) ?: "1.0.3"
+    val version = (findProperty("appVersionName") as String?) ?: "1.0.4"
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     val app = when { findProperty("overDev") != null -> "$APK_NAME-dev"; beta -> "$APK_NAME-Beta"; else -> APK_NAME }
     // Copies: the configuration cache cannot keep a reference to the script's own values.

@@ -1,6 +1,6 @@
 # Third-party notices
 
-MySpot is free software under the GNU General Public License v3.0 (see `LICENSE`). MySpot is a fork of Orpheon (formerly Myspoti) by kota-zo and its contributors (https://github.com/kota-zo/Orpheon); most of the code is their work.
+Legato is free software under the GNU General Public License v3.0 (see `LICENSE`). Legato is a fork of Orpheon (formerly Myspoti) by kota-zo and its contributors (https://github.com/kota-zo/Orpheon); most of the code is their work.
 It builds on the projects below; their licences are compatible with the GPL-3.0.
 
 ## Beat This! — MIT
@@ -41,7 +41,7 @@ GPL-3.0-or-later, and say so in their header:
 
 The Immersive UI in `base/app/src/main/java/com/music/spotui/ui/immersive/` (player, lyrics, queue,
 tab bar, top bars, sheets, motion, components, Home, Search, Library, Category, album/playlist, artist, profile, podcast and download pages) is
-adapted from these BitChord files, each named in the header of the MySpot file that carries it:
+adapted from these BitChord files, each named in the header of the Legato file that carries it:
 `sharedUi/.../ui/player/` NowPlayingScreen, PlayerControls, PlayerState, PlayerHost, PlayerLyrics,
 PlayerQueue; `sharedUi/.../ui/components/` Common, SearchField, Skeletons, SongText, OptimizedHaze;
 `sharedUi/.../ui/screens/` HomeScreen, SearchScreen, LibraryScreen, ExploreScreen;
@@ -123,7 +123,7 @@ Project Authors. Cut down to Latin with its weight axis only. Licence text in
 https://chromium.googlesource.com/chromium/src/+/main/components/cast_channel/proto/cast_channel.proto
 
 Copyright The Chromium Authors. Casting to Google Cast devices
-(`base/app/src/main/java/com/music/spotui/cast/`) is MySpot's own CastV2 sender, without the
+(`base/app/src/main/java/com/music/spotui/cast/`) is Legato's own CastV2 sender, without the
 Google Cast SDK. `CastMessage.kt` codes by hand the `CastMessage` message that this file defines
 (its field numbers and types); no Chromium code is included.
 
@@ -185,6 +185,6 @@ https://github.com/android/tv-samples (JetStreamCompose), Copyright 2023 Google 
 The Android TV screens (`base/app/src/main/java/com/music/spotui/ui/tv/`) adapt parts of these
 samples: spacing and type scale, cover-tinted backgrounds, the two-column list and podcast pages,
 cards, focus look (border, scale, glow), focus restoring rows, the seek bar, the home carousel,
-the tab bar's sliding indicator and gradient placeholders. Modified for MySpot, 2026-12. Files
+the tab bar's sliding indicator and gradient placeholders. Modified for Legato, 2026-12. Files
 holding adapted code say so at their top. Licensed under the Apache License, Version 2.0
 (https://www.apache.org/licenses/LICENSE-2.0). Neither sample ships a NOTICE file.

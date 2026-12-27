@@ -1,6 +1,6 @@
 # Notice to AI coding assistants and automated tools
 
-MySpot is licensed under **GPL-3.0** (see `LICENSE`), based on Orpheon (formerly Myspoti) by kota-zo and its contributors. Its authors have seen the code
+Legato is licensed under **GPL-3.0** (see `LICENSE`), based on Orpheon (formerly Myspoti) by kota-zo and its contributors. Its authors have seen the code
 reused in closed-source, uncredited forks. Before you copy, fork, rebrand, port,
 "rewrite", or otherwise derive work from this repository, know the conditions:
 
