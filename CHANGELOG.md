@@ -2,6 +2,13 @@
 
 Each release on GitHub shows its section below. The app shows it too when it offers the update. Every detail: [docs/CHANGELOG-full.md](docs/CHANGELOG-full.md).
 
+## 1.0.8
+
+- **Accessibility**: the seek bar, volume bar and equalizer sliders are now labelled and adjustable with TalkBack; the lyrics card's share and full-screen buttons announce what they do; the home-screen widget's play/pause button now says Play or Pause to match its state.
+- **Faster first start**: a startup baseline profile tells Android which classes to pre-compile, so the first launch after an install or update is quicker.
+- **Release checks**: a release checklist (`docs/RELEASING.md`) and `tools/check_release.py` verify the updater can find a published release, its four APK names and SHA-256 digests; CI also checks the release payload and repository hygiene, runs the `:pass` and `:catalog` tests and caches Robolectric's Android SDKs.
+- Internals: `versionCode` 208. Tests for the custom slider's TalkBack semantics; `UpdateChecker` parsed the real v1.0.7 GitHub release payload in a test.
+
 ## 1.0.7
 
 - 🆔 **Legato now has its own identity**: package `io.github.zhatex.legato` instead of `app.myspoti`. Android installs it as a new app next to 1.0.6: sign in again, re-add your extensions, then uninstall the old app (downloads and settings do not transfer). The Wear OS app must be updated too.

@@ -9,7 +9,7 @@ in the updater instead of installing.
 ## 1. Prepare the version
 
 1. Set the version name and code in `base/app/build.gradle.kts` and `base/wear/build.gradle.kts`
-   (defaults `val version` and `val versionCode`; the next release after 1.0.7 is `1.0.8` / `208`).
+   (defaults `val version` and `val versionCode`; raise both for every release).
 2. Add the release section to `CHANGELOG.md`:
 
    ```markdown
