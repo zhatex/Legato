@@ -23,3 +23,8 @@ tools/qa-results/
 # release signing key: never published
 keystore/
 base/keystore/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx

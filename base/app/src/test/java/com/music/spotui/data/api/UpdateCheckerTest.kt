@@ -1,5 +1,6 @@
 package com.music.spotui.data.api
 
+import app.myspoti.engine.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,6 +76,20 @@ class UpdateCheckerTest {
         assertEquals("", UpdateChecker.apkDigest(r, beta = true, abis = arm64, name = "Myspoti"))
         val release = UpdateChecker.newest(listOf(r), beta = false, abis = arm64, name = "Myspoti")
         assertEquals("sha256:abc123", release?.apkDigest)
+    }
+
+    @Test fun findsTheV107ReleaseWithItsLegatoApks() {
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.7","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.7","draft":false,"prerelease":false,"assets":[
+            {"name":"Legato-1.0.7-ARMv8.apk","browser_download_url":"https://x/armv8.apk","digest":"sha256:abc"},
+            {"name":"Legato-1.0.7-ARMv7.apk","browser_download_url":"https://x/armv7.apk","digest":"sha256:def"}]}""")
+        assertTrue(UpdateChecker.isVersionTag("v1.0.7"))
+        assertTrue(UpdateChecker.isNewer("1.0.7", "1.0.6"))
+        assertEquals("Legato", BuildConfig.APK_NAME)
+        val found = UpdateChecker.newest(listOf(r), beta = false, abis = arm64)
+        assertEquals("1.0.7", found?.version)
+        assertEquals("https://x/armv8.apk", found?.apkUrl)
+        assertEquals("sha256:abc", found?.apkDigest)
+        assertEquals("https://x/armv7.apk", UpdateChecker.newest(listOf(r), beta = false, abis = listOf("armeabi-v7a", "armeabi"))?.apkUrl)
     }
 
     @Test fun digestHelperFormatsLowercaseHex() {
