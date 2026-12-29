@@ -140,6 +140,22 @@ class UpdateCheckerTest {
         assertEquals("https://x/armv7.apk", UpdateChecker.newest(listOf(r), beta = false, abis = listOf("armeabi-v7a", "armeabi"), name = "Legato")?.apkUrl)
     }
 
+    @Test fun findsTheV1010BetaReleaseWithItsLegatoBetaApks() {
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.10-beta.1","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.10-beta.1","draft":false,"prerelease":true,"assets":[
+            {"name":"Legato-Beta-1.0.10-beta.1-ARMv8.apk","browser_download_url":"https://x/beta-armv8.apk","digest":"sha256:ccc"},
+            {"name":"Legato-Beta-1.0.10-beta.1-ARMv7.apk","browser_download_url":"https://x/beta-armv7.apk","digest":"sha256:ddd"}]}""")
+        assertTrue(UpdateChecker.isVersionTag("v1.0.10-beta.1"))
+        assertTrue(UpdateChecker.isNewer("1.0.10-beta.1", "1.0.9"))
+        assertEquals("Legato", BuildConfig.APK_NAME)
+        val found = UpdateChecker.newest(listOf(r), beta = true, abis = arm64, name = "Legato")
+        assertEquals("1.0.10-beta.1", found?.version)
+        assertEquals("https://x/beta-armv8.apk", found?.apkUrl)
+        assertEquals("sha256:ccc", found?.apkDigest)
+        assertEquals("https://x/beta-armv7.apk", UpdateChecker.newest(listOf(r), beta = true, abis = listOf("armeabi-v7a", "armeabi"), name = "Legato")?.apkUrl)
+        // The stable channel ignores pre-releases.
+        assertEquals(null, UpdateChecker.newest(listOf(r), beta = false, abis = arm64, name = "Legato"))
+    }
+
     @Test fun digestHelperFormatsLowercaseHex() {
         assertEquals("00ff10", with(AppUpdater) { byteArrayOf(0, -1, 16).toHex() })
     }
