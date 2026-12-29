@@ -32,7 +32,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Downloads songs for offline listening. Spotify only gives the track (title, artist,
  * duration, ISRC); where the audio file is, and that it is the right recording, is the job
  * of a `download-source` extension (docs/extensions/API.md §3), which answers the files it
- * has, best first. Myspoti then:
+ * has, best first. When no extension gives a usable file, the built-in [ArchiveOrgSource]
+ * looks for a free, legal copy on Archive.org. Myspoti then:
  *
  * 1. fetches the first file that works (a FLAC, a DASH manifest of FLAC frames joined
  *    into one FLAC, or an M4A / MP3);
@@ -40,8 +41,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    is the song's (Spotify's duration), so a preview or another cut is refused;
  * 3. keeps it encrypted ([OfflineCrypto]), with its cover, in the Downloaded list.
  *
- * No extension giving download files: downloads say to install one. Nothing that fails the
- * check is kept: the song is marked unavailable instead.
+ * Nothing that fails the check is kept: the song is marked unavailable instead.
  */
 object OfflineDownloader {
     private const val TAG = "Offline"
@@ -119,19 +119,12 @@ object OfflineDownloader {
      */
     /**
      * Whether a download can start now, said in a toast when not: downloads switched off in
-     * Settings (instead of a list of failed songs), or no extension giving download files (where to
-     * get one, for a download the user asked for). A list is only marked downloaded when this holds.
+     * Settings (instead of a list of failed songs). A list is only marked downloaded when this holds.
      */
     fun ready(auto: Boolean = false): Boolean {
         if (!isDownloadsEnabled(Graph.app)) {
             scope.launch(Dispatchers.Main) {
                 android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.downloads_off_toast, android.widget.Toast.LENGTH_LONG).show()
-            }
-            return false
-        }
-        if (!com.music.spotui.extensions.Extensions.hasDownloadSource()) {
-            if (!auto) scope.launch(Dispatchers.Main) {
-                android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.downloads_need_source, android.widget.Toast.LENGTH_LONG).show()
             }
             return false
         }
@@ -357,8 +350,8 @@ object OfflineDownloader {
     private class Fetched(
         val provider: String,
         val isrcMatched: Boolean,
-        /** The id of the download-source extension that supplied it. */
-        val extensionId: String,
+        /** The id of the download-source extension that supplied it; null for the built-in Archive.org source. */
+        val extensionId: String?,
         /** The extension of a lossy file kept as served (m4a, mp3); null for a FLAC. */
         val lossy: String? = null,
         /** Source name before the measured quality is appended (encoding may change it). */
@@ -379,39 +372,79 @@ object OfflineDownloader {
     }
 
     /**
-     * Asks the download-source extensions for [meta]'s files and saves the first one that works
-     * into [out]: all of them are asked at once, and their files are tried best fit to [quality]
-     * first ([downloadFit]; ties: the exact recording, then the user's order, then the order the
-     * extension gave). When none of a round's files can be used, the extensions that answered
-     * meanwhile are tried. Unavailable when no extension has a file, or none of them could be used.
+     * Asks the download-source extensions for [meta]'s files and, when none gives a usable one,
+     * the built-in [ArchiveOrgSource], saving the first file that works into [out]: extensions are
+     * tried best fit to [quality] first ([downloadFit]; ties: the exact recording, then the user's
+     * order, then the order the extension gave), then Archive.org's free copies. Unavailable when
+     * no source has a file, or none of them could be used.
      */
     private suspend fun resolveAndFetch(r: Request, meta: Meta, out: File, quality: com.music.spotui.data.preferences.DownloadQuality): Fetched {
-        val track = com.music.spotui.extensions.Extensions.trackInfo(r.trackId, meta.title, meta.artist, meta.album, meta.durationMs, meta.coverUrl)
-            .copy(isrc = meta.isrc)
         val seen = mutableListOf<String>()
         var tried = 0
         // The last error of a file that could not be fetched (not refused or failed a check): the song is then
         // a download that failed and can be tried again, not a recording that was not found.
         var fetchError: Exception? = null
-        val fetched = com.music.spotui.extensions.Extensions.download(
-            track, queryQuality(quality),
-            fit = { files -> files.maxOf { downloadFit(quality, it) } },
-            bestFit = BEST_FIT,
-            graceMs = { best -> if (best >= BEST_FIT) GRACE_BEST_MS else GRACE_MS },
-        ) { offers ->
-            seen += offers.map { it.name }
-            val files = downloadOrder(quality, offers.map { it.files })
-            Log.i(TAG, "${meta.title}: trying ${files.size} files from ${offers.joinToString { it.name }}")
-            files.firstNotNullOfOrNull { (i, file) ->
-                tried++
-                fetchOne(r, meta, out, file, offers[i].extensionId, offers[i].name) { fetchError = it }
+        var notAnswering: Exception? = null
+        if (com.music.spotui.extensions.Extensions.isReady && com.music.spotui.extensions.Extensions.hasDownloadSource()) {
+            val track = com.music.spotui.extensions.Extensions.trackInfo(r.trackId, meta.title, meta.artist, meta.album, meta.durationMs, meta.coverUrl)
+                .copy(isrc = meta.isrc)
+            try {
+                val fetched = com.music.spotui.extensions.Extensions.download(
+                    track, queryQuality(quality),
+                    fit = { files -> files.maxOf { downloadFit(quality, it) } },
+                    bestFit = BEST_FIT,
+                    graceMs = { best -> if (best >= BEST_FIT) GRACE_BEST_MS else GRACE_MS },
+                ) { offers ->
+                    seen += offers.map { it.name }
+                    val files = downloadOrder(quality, offers.map { it.files })
+                    Log.i(TAG, "${meta.title}: trying ${files.size} files from ${offers.joinToString { it.name }}")
+                    files.firstNotNullOfOrNull { (i, file) ->
+                        tried++
+                        fetchOne(r, meta, out, file, offers[i].extensionId, offers[i].name) { fetchError = it }
+                    }
+                }
+                if (fetched != null) {
+                    fetched.extensionId?.let { com.music.spotui.extensions.Extensions.downloaded(it, meta.title) }
+                    return fetched
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: com.music.spotui.extensions.Extensions.NotAnswering) {
+                notAnswering = e
+                Log.i(TAG, "${meta.title}: download source not answering: ${e.message}")
+            } catch (e: Exception) {
+                notAnswering = e
+                Log.w(TAG, "${meta.title}: download source failed", e)
             }
         }
-        if (fetched != null) {
-            com.music.spotui.extensions.Extensions.downloaded(fetched.extensionId, meta.title)
-            return fetched
+
+        // Built-in source: free, legal copies on Archive.org (no extension needed).
+        val archiveFiles = try {
+            ArchiveOrgSource.find(meta.title, meta.artist, meta.durationMs)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "${meta.title}: Archive.org lookup failed: ${e.message}")
+            fetchError = e
+            emptyList()
         }
-        if (seen.isEmpty()) throw Unavailable("no download source has this song")
+        if (archiveFiles.isNotEmpty()) {
+            seen += ArchiveOrgSource.PROVIDER
+            val files = downloadOrder(quality, listOf(archiveFiles))
+            Log.i(TAG, "${meta.title}: trying ${files.size} files from ${ArchiveOrgSource.PROVIDER}")
+            val fetched = files.firstNotNullOfOrNull { (_, file) ->
+                tried++
+                fetchOne(r, meta, out, file, extensionId = null, extension = ArchiveOrgSource.PROVIDER) { fetchError = it }
+            }
+            if (fetched != null) return fetched
+        }
+
+        if (seen.isEmpty()) {
+            // Archive.org could not be reached: a failed download that can be tried again.
+            fetchError?.let { throw IOException("Archive.org could not be reached: ${it.message}", it) }
+            notAnswering?.let { throw it }
+            throw Unavailable("no download source has this song")
+        }
         fetchError?.let { throw IOException("none of the $tried files from ${seen.joinToString()} could be fetched: ${it.message}", it) }
         throw Unavailable("none of the $tried files from ${seen.joinToString()} could be used")
     }
@@ -421,7 +454,7 @@ object OfflineDownloader {
      * ([onFetchError] hears of a failure that is not a refusal).
      */
     private suspend fun fetchOne(
-        r: Request, meta: Meta, out: File, file: app.myspoti.extensions.DownloadFile, extensionId: String, extension: String,
+        r: Request, meta: Meta, out: File, file: app.myspoti.extensions.DownloadFile, extensionId: String?, extension: String,
         onFetchError: (Exception) -> Unit,
     ): Fetched? {
         currentCoroutineContext().ensureActive()

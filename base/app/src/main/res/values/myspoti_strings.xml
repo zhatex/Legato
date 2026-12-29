@@ -661,6 +661,7 @@
     <string name="downloads_source_row_title">Download source</string>
     <string name="downloads_source_row_on">An extension gives the files. Tap to manage extensions.</string>
     <string name="downloads_source_row_off">None yet: install a download-source extension.</string>
+    <string name="downloads_source_row_builtin">Archive.org free copies are built in. Tap to add extensions.</string>
     <string name="profile_block">Block</string>
     <string name="profile_unblock">Unblock</string>
     <string name="profile_block_title">Block %1$s?</string>

@@ -14,8 +14,9 @@ For extension authors, see [API.md](API.md).
 | **Lyrics** | Lyrics from other catalogues when Spotify has none, or word by word. | The lyrics screen |
 | **Other** | Home or search shelves, player buttons, tools that use your Spotify account. | Where the extension says, after you install it |
 
-Myspoti ships no audio or download source of its own: what an extension plays or downloads comes
-from where its author says, under that author's responsibility.
+Legato ships no audio files of its own. For downloads it has a built-in search for free, legal
+copies on Archive.org; what an extension plays or downloads comes from where its author says,
+under that author's responsibility.
 
 ## Installing one
 

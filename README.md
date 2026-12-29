@@ -49,7 +49,7 @@ Because playback goes through Spotify's own player, your plays are reported to S
 - Share anything as a link, a scannable Spotify Code or a 1080×1920 story image
 
 **Offline and local**
-- Offline downloads through a download-source extension you install (encrypted on your phone)
+- Offline downloads: free legal copies found on Archive.org built in, or a download-source extension you install (encrypted on your phone)
 - Downloaded playlists stay in sync with Spotify
 - Plays your own local audio files
 
@@ -122,7 +122,7 @@ Some new or free accounts are refused by Spotify. Go to Settings → **Export a 
 No. Downloaded songs play from your phone and aren't reported to Spotify. They still count in Legato's own recap. Streamed songs count as usual.
 
 **Does Legato download Spotify audio?**
-No. There's no DRM circumvention. Offline files come only from a download-source extension you choose to install.
+No. There's no DRM circumvention. Legato can save free legal copies from Archive.org (matched by title, artist and length) and files from a download-source extension you choose to install; it does not download Spotify's own stream.
 
 ## Building from source
 
@@ -182,7 +182,7 @@ Full notices: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
-Legato is not affiliated with, endorsed by or connected to Spotify, Orpheon, or any streaming service or content provider. Spotify is a trademark of Spotify AB. Legato hosts no content and ships no audio or download source of its own; extensions are made and published by third parties, and you are responsible for the sources you use.
+Legato is not affiliated with, endorsed by or connected to Spotify, Orpheon, or any streaming service or content provider. Spotify is a trademark of Spotify AB. Legato hosts no content; its built-in download search only points at free recordings published on Archive.org (the Internet Archive), and extensions are made and published by third parties. You are responsible for the sources you use.
 
 Blocking ads goes against Spotify's Terms of Use, and Spotify may suspend accounts that do it. Use this app at your own risk. If you can, support artists with Premium or by buying their music.
 

@@ -354,10 +354,7 @@ fun SettingsScreen(navController: NavController) {
             ) {
                 Text(stringResource(R.string.downloads_source_row_title), color = AppText, fontSize = 16.sp)
                 Text(
-                    stringResource(
-                        if (com.music.spotui.extensions.Extensions.hasDownloadSource()) R.string.downloads_source_row_on
-                        else R.string.downloads_source_row_off,
-                    ),
+                    stringResource(R.string.downloads_source_row_builtin),
                     color = AppMuted, fontSize = 12.sp,
                 )
             }

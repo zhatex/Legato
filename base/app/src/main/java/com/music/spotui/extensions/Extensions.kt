@@ -804,7 +804,7 @@ object Extensions {
     /** What [id]'s last `status` probe said (null: not probed yet), for the adb CLI. */
     fun statusOf(id: String): app.myspoti.extensions.ExtensionStatus? = health.last(id)
 
-    /** An enabled extension gives songs' download files (without one, downloads say to install one). */
+    /** An enabled extension gives songs' download files (when none does, the built-in Archive.org source is used). */
     fun hasDownloadSource(): Boolean { providedState.value; return isReady && (providing(Hook.DOWNLOAD_SOURCE).isNotEmpty() || startingDownloadSource()) }
 
     /** The app is still starting the extensions on at launch, a download source among them. */

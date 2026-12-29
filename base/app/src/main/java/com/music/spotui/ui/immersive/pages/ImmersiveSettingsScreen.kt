@@ -725,10 +725,7 @@ private fun DownloadsPage(navController: NavController, open: (SettingsPage) -> 
             row {
                 ImmersiveGroupRow(
                     stringResource(R.string.downloads_source_row_title),
-                    detail = stringResource(
-                        if (com.music.spotui.extensions.Extensions.hasDownloadSource()) R.string.downloads_source_row_on
-                        else R.string.downloads_source_row_off,
-                    ),
+                    detail = stringResource(R.string.downloads_source_row_builtin),
                     chevron = true, onClick = { navController.navigate(Routes.Extensions.route) },
                 )
             }
