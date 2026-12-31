@@ -46,7 +46,7 @@ Drag to change the order, or switch one off without removing it.
 | The extension says the song is not available or "not reachable from the source", or the song plays from Spotify | The extension's source has no copy of that song (or matched none) | Nothing is wrong in Myspoti: the song plays from Spotify. Another source may have it. |
 | "Not answering for now", a source named on a failed download | The extension's server is down, slow or limits you | Try again later; the app sets a source aside for a while after repeated timeouts. |
 | An extension that cannot sign in or connect | Often a VPN, a DNS blocker or an expired session | Turn the VPN off for the sign-in, then sign in again from the extension's page. |
-| "No matching recording found" on downloads | The download source found no file of the right length for that song | Try another quality, or another download source. |
+| "No matching recording found" on downloads | The download sources found no file of the right length for that song | Try another quality, or check whether a free Archive.org copy exists. |
 | Downloads stop when the app is closed | The phone's battery saver stops the app | Settings, Battery: let Myspoti run in the background. |
 
 Report a problem to the extension's author first: Myspoti cannot change what a source answers.

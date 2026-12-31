@@ -456,8 +456,9 @@ what you hand over: it downloads the file, runs the same checks on any file what
 (below), encrypts it, and lists it in Downloaded. Myspoti never compares the file with a reference
 recording: if you want that check (an official preview, a fingerprint), do it in the extension
 before answering, and say `isrcMatched` only for a file you found by the song's ISRC. Without an
-extension providing this hook, downloads tell the user to install one. Action: `download.source`
-(critical, ordered: asked in the user's order until one has the song).
+extension providing this hook, Legato can still find a free, legal copy on Archive.org by title,
+artist and length (the built-in source); if no copy is found, the song has no download source.
+Action: `download.source` (critical, ordered: asked in the user's order until one has the song).
 
 The input is the track of this section plus `quality`, what the user asked for:
 
