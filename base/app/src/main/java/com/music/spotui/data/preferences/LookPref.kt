@@ -1,7 +1,7 @@
 package com.music.spotui.data.preferences
 
 /*
- * The app's look: Classic (today's) or Immersive, picked during the onboarding.
+ * The app's look: Classic or Immersive (the Immersive look carries the Liquid Glass surfaces), picked during the onboarding.
  */
 
 import android.content.Context
@@ -9,12 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** The two looks. [CLASSIC] is the default, so nothing changes for anyone who has not chosen. */
+/** The two looks. [IMMERSIVE] is the default, so nothing changes for anyone who has not chosen. */
 enum class Look {
     CLASSIC, IMMERSIVE;
 
     companion object {
-        fun of(name: String?): Look = entries.firstOrNull { it.name == name } ?: CLASSIC
+        fun of(name: String?): Look = entries.firstOrNull { it.name == name } ?: IMMERSIVE
     }
 }
 

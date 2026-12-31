@@ -14,7 +14,7 @@ import com.music.spotui.data.preferences.Look
 import com.music.spotui.data.preferences.LookPref
 
 /** The look the screens below are drawn in; see [Look]. */
-val LocalLook = compositionLocalOf { Look.CLASSIC }
+val LocalLook = compositionLocalOf { Look.IMMERSIVE }
 
 /** Hands the chosen look ([LookPref.look]) to everything inside. */
 @Composable
