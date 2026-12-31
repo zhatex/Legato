@@ -10,7 +10,7 @@ android {
     namespace = "app.myspoti.wear"
     compileSdk = 37
 
-    val version = (findProperty("appVersionName") as String?) ?: "1.0.10-beta.1"
+    val version = (findProperty("appVersionName") as String?) ?: "1.0.10"
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
         // As the phone's app (base/app): one package for every channel.

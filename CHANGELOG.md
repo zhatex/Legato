@@ -2,11 +2,11 @@
 
 Each release on GitHub shows its section below. The app shows it too when it offers the update. Every detail: [docs/CHANGELOG-full.md](docs/CHANGELOG-full.md).
 
-## 1.0.10-beta.1
+## 1.0.10
 
-- **Free downloads without extensions (beta)**: when you download a song and no download extension has it, Legato now looks for a free, legal copy on Archive.org by title, artist and length. Files are checked as real audio of the right length and encrypted on your phone like extension downloads. An installed download-source extension is still tried first.
+- **Free downloads without extensions**: when you download a song and no download extension has it, Legato now looks for a free, legal copy on Archive.org by title, artist and length. Files are checked as real audio of the right length and encrypted on your phone like extension downloads. An installed download-source extension is still tried first.
 - **Fixed**: cover colours from the previous song no longer stick after changing tracks.
-- Internals: `versionCode` 210. First beta of 1.0.10.
+- Internals: `versionCode` 210. First stable release of 1.0.10.
 
 ## 1.0.9
 
