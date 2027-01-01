@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,7 +62,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +92,11 @@ import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.viewmodel.SearchViewModel
 import com.music.spotui.data.preferences.toRecentItem
 import com.music.spotui.data.preferences.toSong
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive
+import com.music.spotui.ui.immersive.shell.backdrop.backdrops.layerBackdrop
 
 
 @Composable
@@ -182,31 +190,54 @@ fun SumUpSearchScreen(
             .filter { !it.equals(text.trim(), ignoreCase = true) }
     }
 
+    val glassActive = rememberLiquidGlassActive()
+    val searchBackdrop = rememberImmersiveBackdrop()
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    // The title and search bar float over the results: results scroll beneath them, and with
+    // Liquid Glass on the bar refracts that recorded list instead of the app's outer page.
+    val header: @Composable (Boolean) -> Unit = { glass ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .cappedPageWidth()
+                .then(
+                    if (glass) Modifier.immersiveGlassSurface(headerShape)
+                    else Modifier.background(Color(AppBackground.toArgb()))
+                )
+                .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
+        ) {
+            Column(Modifier.statusBarsPadding()) {
+                SearchTopBar()
+                SearchStickyBar(
+                    text,
+                    onFocusChange = { searchFocused = it },
+                    focusRequester = searchFieldFocus,
+                    glass = glass,
+                ) {
+                    searchViewModel.search(it)
+                }
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color(AppBackground.toArgb()))) {
     LazyColumn(
         state = listState,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            top = headerHeight,
+            bottom = com.music.spotui.ui.components.bottomBarsSpace(),
+        ),
         modifier = Modifier
             .fillMaxSize()
             // The field and the results capped at a readable width, centred, on wide windows
             // (they ran 1800 dp long); the browse grid spreads over that width.
             .cappedPageWidth()
+            .then(if (glassActive) Modifier.layerBackdrop(searchBackdrop) else Modifier)
             .background(Color(AppBackground.toArgb()))
-            .statusBarsPadding()
 
     ){
-        item{
-            SearchTopBar()
-        }
-        stickyHeader {
-            SearchStickyBar(
-                text,
-                onFocusChange = { searchFocused = it },
-                focusRequester = searchFieldFocus,
-            ) {
-                searchViewModel.search(it)
-            }
-        }
-
         if (text.isBlank()) {
             if (searchFocused && recents.isNotEmpty()) {
                 // ── Recent searches: the items the user opened (Spotify-style),
@@ -390,6 +421,12 @@ fun SumUpSearchScreen(
             }
         }
 
+    }
+    if (glassActive) {
+        CompositionLocalProvider(LocalImmersiveBackdrop provides searchBackdrop) { header(true) }
+    } else {
+        header(false)
+    }
     }
 }
 
@@ -840,6 +877,7 @@ fun SearchStickyBar(
     text: String,
     onFocusChange: (Boolean) -> Unit = {},
     focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    glass: Boolean = false,
     onTextChange: (String) -> Unit,
 ) {
 
@@ -858,7 +896,7 @@ fun SearchStickyBar(
                 .weight(1f)
                 .clip(RoundedCornerShape(10.dp))
                 .height(55.dp)
-                .background(tone(0xFF2A2A2A))
+                .background(if (glass) Color.White.copy(alpha = 0.10f) else tone(0xFF2A2A2A))
                 .padding(10.dp, 0.dp)
         ){
             Icon(
@@ -914,7 +952,7 @@ fun SearchStickyBar(
             modifier = Modifier
                 .size(55.dp)
                 .clip(CircleShape)
-                .background(tone(0xFF2A2A2A))
+                .background(if (glass) Color.White.copy(alpha = 0.10f) else tone(0xFF2A2A2A))
                 .pressable(0.9f) { launchVoiceSearch(context) },
         ) {
             Icon(
