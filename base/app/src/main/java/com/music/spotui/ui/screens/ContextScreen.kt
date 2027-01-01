@@ -1315,33 +1315,50 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     val invite by com.music.spotui.data.api.InviteLinks.pending.collectAsState()
     var joining by remember { mutableStateOf(false) }
     val offered = invite?.takeIf { p.type == "playlist" && it.uri == p.uri && !vm.editableContext.value }
-    if (offered != null) Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .padding(start = 16.dp, end = 16.dp, bottom = com.music.spotui.ui.components.bottomBarsSpace())
-            .clip(RoundedCornerShape(12.dp))
-            .background(tone(0xFF282828))
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-    ) {
-        Text(stringResource(R.string.playlist_invite_banner), color = AppText, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp))
-        androidx.compose.material3.Button(
-            enabled = !joining,
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = SpotifyGreen, contentColor = Color.Black),
-            onClick = {
-                joining = true
-                com.music.spotui.data.api.InviteLinks.join(context, offered, p) { ok ->
-                    joining = false
-                    if (ok) {
-                        vm.editableContext.value = true
-                        vm.contextSaved.value = true
-                        SongPlayer.library[p.uri] = true
-                        vm.reload()
-                        android.widget.Toast.makeText(context, context.getString(R.string.playlist_invite_joined), android.widget.Toast.LENGTH_SHORT).show()
-                    }
+    if (offered != null) {
+        val inviteBarContent: @Composable () -> Unit = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = com.music.spotui.ui.components.bottomBarsSpace())
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tone(0xFF282828))
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Text(stringResource(R.string.playlist_invite_banner), color = AppText, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                androidx.compose.material3.Button(
+                    enabled = !joining,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = SpotifyGreen, contentColor = Color.Black),
+                    onClick = {
+                        joining = true
+                        com.music.spotui.data.api.InviteLinks.join(context, offered, p) { ok ->
+                            joining = false
+                            if (ok) {
+                                vm.editableContext.value = true
+                                vm.contextSaved.value = true
+                                SongPlayer.library[p.uri] = true
+                                vm.reload()
+                                android.widget.Toast.makeText(context, context.getString(R.string.playlist_invite_joined), android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.playlist_invite_join), fontWeight = FontWeight.Bold) }
+            }
+        }
+        if (glassActive) {
+            CompositionLocalProvider(LocalImmersiveBackdrop provides contextBackdrop) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .immersiveGlassSurface(RoundedCornerShape(12.dp)),
+                ) {
+                    inviteBarContent()
                 }
-            },
-        ) { Text(stringResource(R.string.playlist_invite_join), fontWeight = FontWeight.Bold) }
+            }
+        } else {
+            inviteBarContent()
+        }
     }
     if (filterOpen) {
         val filterBarContent: @Composable () -> Unit = {
