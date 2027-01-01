@@ -55,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,12 +75,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -105,6 +109,11 @@ import com.music.spotui.ui.navigation.localPlaylistRoute
 import com.music.spotui.ui.navigation.showRoute
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive
+import com.music.spotui.ui.immersive.shell.backdrop.backdrops.layerBackdrop
 import com.music.spotui.ui.viewmodel.LibraryViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,15 +154,27 @@ fun LibraryScreen(navController: NavController) {
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            // The rows (and their header with them) capped at a readable width, centred, on wide
-            // windows; the grid uses the whole width.
-            .then(if (gridView) Modifier else Modifier.cappedPageWidth())
-            .background(Color(AppBackground.toArgb()))
-            .statusBarsPadding()
-    ) {
+    val glassActive = rememberLiquidGlassActive()
+    val libraryBackdrop = rememberImmersiveBackdrop()
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    // Header: title + account avatar, chips, sort/grid switch and search field. It floats over the
+    // rows; with Liquid Glass on it samples the recorded list instead of the app's outer page.
+    val header: @Composable (Boolean) -> Unit = { glass ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                // The rows (and their header with them) capped at a readable width, centred, on
+                // wide windows; the grid uses the whole width.
+                .then(if (gridView) Modifier else Modifier.cappedPageWidth())
+                .then(
+                    if (glass) Modifier.immersiveGlassSurface(headerShape)
+                    else Modifier.background(Color(AppBackground.toArgb()))
+                )
+                .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
+                .statusBarsPadding()
+        ) {
         // Header: title + account avatar. Built by hand (rather than a fixed-height
         // TopAppBar) so the title isn't clipped under the status bar.
         Row(
@@ -213,7 +234,7 @@ fun LibraryScreen(navController: NavController) {
             }
         }
 
-        LibraryChipRow(chip) { chip = com.music.spotui.data.local.LibraryChips.toggle(chip, it) }
+        LibraryChipRow(chip, glass) { chip = com.music.spotui.data.local.LibraryChips.toggle(chip, it) }
 
         // Grid/list switch, like the icon at the top-right of Spotify's library.
         Row(
@@ -253,7 +274,7 @@ fun LibraryScreen(navController: NavController) {
                     .fillMaxWidth()
                     .padding(16.dp, 0.dp, 16.dp, 6.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(tone(0xFF252525))
+                    .background(if (glass) Color.White.copy(alpha = 0.10f) else tone(0xFF252525))
                     .padding(horizontal = 12.dp),
             ) {
                 Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF888888), modifier = Modifier.size(18.dp))
@@ -277,7 +298,19 @@ fun LibraryScreen(navController: NavController) {
                 if (searchQuery.isNotEmpty()) SearchClearButton(searchFocus, Color(0xFF888888)) { searchQuery = "" }
             }
         }
+        }
+    }
 
+    Box(Modifier.fillMaxSize().background(Color(AppBackground.toArgb()))) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // The rows capped at a readable width, centred, on wide windows; the grid uses the
+            // whole width.
+            .then(if (gridView) Modifier else Modifier.cappedPageWidth())
+            .then(if (glassActive) Modifier.layerBackdrop(libraryBackdrop) else Modifier)
+            .background(Color(AppBackground.toArgb()))
+    ) {
         val followedArtists by libraryViewModel.followedArtists.collectAsState()
         val showsLoad by libraryViewModel.followedShows.collectAsState()
         val followedShows = (showsLoad as? Response.Success)?.data.orEmpty()
@@ -287,13 +320,23 @@ fun LibraryScreen(navController: NavController) {
         }
         val refreshing by libraryViewModel.refreshing.collectAsState()
         when (entries) {
-            is Response.Loading -> LibrarySkeleton(PaddingValues(0.dp))
+            is Response.Loading -> LibrarySkeleton(PaddingValues(top = headerHeight))
             // Offline / error: the pinned folders (Local Files, Downloaded) stay reachable.
-            else -> androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-                isRefreshing = refreshing,
-                onRefresh = { libraryViewModel.refresh() },
-                modifier = Modifier.fillMaxSize(),
-            ) {
+            else -> {
+                val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+                androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = { libraryViewModel.refresh() },
+                    state = pullState,
+                    modifier = Modifier.fillMaxSize(),
+                    indicator = {
+                        androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
+                            state = pullState, isRefreshing = refreshing,
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = headerHeight),
+                            containerColor = tone(0xFF282828), color = com.music.spotui.ui.theme.AppAccent,
+                        )
+                    },
+                ) {
                 val localName = stringResource(R.string.local_files_title)
                 val downloadsName = stringResource(R.string.collection_downloaded)
                 val localSubtitle = stringResource(R.string.assisted_curation_search_playlist) + " • " + stringResource(R.string.local_playlist_subtitle)
@@ -365,21 +408,28 @@ fun LibraryScreen(navController: NavController) {
                     else -> null
                 }
                 val chipRetry: (() -> Unit)? = if (podcasts && showsLoad is Response.Error) { { libraryViewModel.loadFollowedShows() } } else null
-                if (podcasts && showsLoad is Response.Loading) LibrarySkeleton(PaddingValues(0.dp))
+                if (podcasts && showsLoad is Response.Loading) LibrarySkeleton(PaddingValues(top = headerHeight))
                 else if (gridView) LibraryGridScreen(PaddingValues(0.dp), filteredEntries, filteredArtists, navController,
-                    reorderLevel = if (movable) LibraryOrder.ROOT else null, pinned = rootPinned, note = chipNote, onRetry = chipRetry)
+                    reorderLevel = if (movable) LibraryOrder.ROOT else null, pinned = rootPinned, note = chipNote, onRetry = chipRetry, topInset = headerHeight)
                 else SumUpLibraryScreen(PaddingValues(0.dp), filteredEntries, filteredArtists, navController,
                     reorderLevel = if (movable) LibraryOrder.ROOT else null, pinned = rootPinned,
-                    onChanged = { libraryViewModel.load() }, note = chipNote, onRetry = chipRetry)
+                    onChanged = { libraryViewModel.load() }, note = chipNote, onRetry = chipRetry, topInset = headerHeight)
                 if (entries !is Response.Success) Box(modifier = Modifier.padding(20.dp, 100.dp)) { Snackbar(showMessage = stringResource(R.string.library_error)) }
+                }
             }
         }
+    }
+    if (glassActive) {
+        CompositionLocalProvider(LocalImmersiveBackdrop provides libraryBackdrop) { header(true) }
+    } else {
+        header(false)
+    }
     }
 }
 
 /** Playlists / By me / Artists / Albums / Podcasts / Songs: one chip chosen at a time; the chosen one again clears it. */
 @Composable
-private fun LibraryChipRow(chosen: com.music.spotui.data.local.LibraryChip, onTap: (com.music.spotui.data.local.LibraryChip) -> Unit) {
+private fun LibraryChipRow(chosen: com.music.spotui.data.local.LibraryChip, glass: Boolean = false, onTap: (com.music.spotui.data.local.LibraryChip) -> Unit) {
     val chips = listOf(
         com.music.spotui.data.local.LibraryChip.PLAYLISTS to R.string.library_chip_playlists,
         com.music.spotui.data.local.LibraryChip.BY_ME to R.string.library_chip_by_me,
@@ -404,7 +454,11 @@ private fun LibraryChipRow(chosen: com.music.spotui.data.local.LibraryChip, onTa
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (on) com.music.spotui.ui.theme.AppAccent else tone(0xFF2A2A2A))
+                    .background(
+                        if (on) com.music.spotui.ui.theme.AppAccent
+                        else if (glass) Color.White.copy(alpha = 0.12f)
+                        else tone(0xFF2A2A2A)
+                    )
                     .clickable { onTap(chip) }
                     .padding(horizontal = 14.dp, vertical = 7.dp),
             )
@@ -440,11 +494,13 @@ fun SumUpLibraryScreen(
     note: String? = null,
     /** With [note]: it tells a failure, and offers to try again. */
     onRetry: (() -> Unit)? = null,
+    /** Room kept at the top for a floating header drawn over the list. */
+    topInset: Dp = 0.dp,
 ) {
     var itemMenu by remember { mutableStateOf<LibraryEntry?>(null) }
     itemMenu?.let { LibraryItemSheet(it, onDismiss = { itemMenu = null }, onChanged = onChanged) }
     if (entries.isEmpty() && followedArtists.isEmpty() && note == null) {
-        Box(modifier = Modifier.padding(20.dp, 40.dp)) { Snackbar(showMessage = stringResource(R.string.library_empty)) }
+        Box(modifier = Modifier.padding(top = topInset).padding(20.dp, 40.dp)) { Snackbar(showMessage = stringResource(R.string.library_empty)) }
         return
     }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -522,7 +578,7 @@ fun SumUpLibraryScreen(
     Box(Modifier.fillMaxSize().padding(padding)) {
     LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(top = 10.dp, bottom = com.music.spotui.ui.components.bottomBarsSpace()),
+        contentPadding = PaddingValues(top = 10.dp + topInset, bottom = com.music.spotui.ui.components.bottomBarsSpace()),
         modifier = Modifier
             .fillMaxSize()
             // Rows capped at a readable width, centred, on wide windows (they ran 1800 dp long);
@@ -690,9 +746,11 @@ fun LibraryGridScreen(
     /** As in [SumUpLibraryScreen]. */
     note: String? = null,
     onRetry: (() -> Unit)? = null,
+    /** As in [SumUpLibraryScreen]. */
+    topInset: Dp = 0.dp,
 ) {
     if (entries.isEmpty() && followedArtists.isEmpty() && note == null) {
-        Box(modifier = Modifier.padding(20.dp, 40.dp)) { Snackbar(showMessage = stringResource(R.string.library_empty)) }
+        Box(modifier = Modifier.padding(top = topInset).padding(20.dp, 40.dp)) { Snackbar(showMessage = stringResource(R.string.library_empty)) }
         return
     }
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
@@ -775,7 +833,7 @@ fun LibraryGridScreen(
             .fillMaxSize()
             .padding(padding)
             .background(com.music.spotui.ui.theme.AppBackground),
-        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, com.music.spotui.ui.components.bottomBarsSpace()),
+        contentPadding = PaddingValues(16.dp, 10.dp + topInset, 16.dp, com.music.spotui.ui.components.bottomBarsSpace()),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
