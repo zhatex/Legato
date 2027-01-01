@@ -45,6 +45,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive
+import com.music.spotui.ui.immersive.shell.backdrop.backdrops.layerBackdrop
 import androidx.compose.material.icons.Icons
 import com.music.spotui.ui.icons.filled.MoreVert
 import com.music.spotui.ui.icons.filled.Share
@@ -335,27 +341,35 @@ fun PlayerScreen(navController: NavController) {
     // Pulled down from the top, the player closes, like the back button (issue #4).
     val pullToClose = com.music.spotui.ui.components.rememberPullToDismiss(com.music.spotui.ui.navigation.PlayerSheet.open.value) { com.music.spotui.ui.navigation.PlayerSheet.close() }
     pullToClose.enabled = !showLyrics && !mv.fullscreen.value
+    val playerBackdrop = rememberImmersiveBackdrop()
+    val liquidGlass = rememberLiquidGlassActive()
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = Modifier
             .graphicsLayer { translationY = pullToClose.offset }
             .fillMaxSize()
-            // Drawn, not composed: the colour moves every frame of a crossfade (and of a change),
-            // and only this draw follows it.
-            .drawBehind {
-                // The tint follows the cover in BOTH modes: AMOLED used to be pure black, and the
-                // colour was asked for anyway (that replaces the halo idea). The screen keeps its
-                // gradient, the toggle still governs the rest of the app.
-                // Official look: the cover's colour at the top, fading to near-black by the
-                // bottom (still faintly tinted halfway), so white text stays readable.
-                val top = blend?.let { androidx.compose.ui.graphics.lerp(outgoingBackdrop, backdropColor, it.progress()) } ?: backdropColor
-                drawRect(Brush.verticalGradient(
-                    0f to top,
-                    0.55f to androidx.compose.ui.graphics.lerp(top, PLAYER_BASE, 0.40f),
-                    0.80f to androidx.compose.ui.graphics.lerp(top, PLAYER_BASE, 0.78f),
-                    1f to PLAYER_BASE,
-                ))
-            }
     ) {
+        // Drawn, not composed: the colour moves every frame of a crossfade (and of a change),
+        // and only this draw follows it. Recorded separately on Android 13+ with Liquid Glass on,
+        // so the player's own top bar refracts the cover's wash instead of the hidden page behind.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(if (liquidGlass) Modifier.layerBackdrop(playerBackdrop) else Modifier)
+                .drawBehind {
+                    // The tint follows the cover in BOTH modes: AMOLED used to be pure black, and the
+                    // colour was asked for anyway (that replaces the halo idea). The screen keeps its
+                    // gradient, the toggle still governs the rest of the app.
+                    // Official look: the cover's colour at the top, fading to near-black by the
+                    // bottom (still faintly tinted halfway), so white text stays readable.
+                    val top = blend?.let { androidx.compose.ui.graphics.lerp(outgoingBackdrop, backdropColor, it.progress()) } ?: backdropColor
+                    drawRect(Brush.verticalGradient(
+                        0f to top,
+                        0.55f to androidx.compose.ui.graphics.lerp(top, PLAYER_BASE, 0.40f),
+                        0.80f to androidx.compose.ui.graphics.lerp(top, PLAYER_BASE, 0.78f),
+                        1f to PLAYER_BASE,
+                    ))
+                }
+        )
         // The window's height (the inner constraints below shadow `maxHeight`) and the status
         // bar's, to size the page item itself: a LazyColumn item cannot ask for "parent minus x".
         val pageHeight = maxHeight
@@ -445,12 +459,26 @@ fun PlayerScreen(navController: NavController) {
         val topBar: @Composable () -> Unit = {
             // Immersive mode has no top bar: only the artwork and the compact strip remain.
             if (!immersive) {
-                PlayerTopBar(
-                    navController,
-                    onMenuClick = { showMenu = true },
-                    np = np,
-                    fallbackName = playerViewModel.currentSongAlbum.value,
-                )
+                val bar: @Composable () -> Unit = {
+                    PlayerTopBar(
+                        navController,
+                        onMenuClick = { showMenu = true },
+                        np = np,
+                        fallbackName = playerViewModel.currentSongAlbum.value,
+                    )
+                }
+                if (liquidGlass) {
+                    CompositionLocalProvider(LocalImmersiveBackdrop provides playerBackdrop) {
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .fillMaxWidth()
+                                .immersiveGlassSurface(RoundedCornerShape(24.dp)),
+                        ) { bar() }
+                    }
+                } else {
+                    bar()
+                }
                 // Official: the cover starts closer to the header.
                 Spacer(modifier = Modifier.height(if (shortWindow) 4.dp else 14.dp))
             }
