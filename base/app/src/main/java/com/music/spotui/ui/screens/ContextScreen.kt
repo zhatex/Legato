@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -107,6 +108,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.withLock
 import androidx.compose.foundation.layout.offset
 import com.music.spotui.ui.icons.filled.AutoAwesome
+import com.music.spotui.ui.icons.filled.Tune
 import app.myspoti.host.android.MyspotiRuntime
 
 private val SpotifyGreen: Color get() = com.music.spotui.ui.theme.AppAccent
@@ -631,6 +633,11 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     var savedInSong by remember { mutableStateOf<SongsModel?>(null) }
     // "Find in Liked Songs / in playlist".
     var find by remember { mutableStateOf("") }
+    // The playlist filter chips: open, the picked tags and the artist genres they come from.
+    var filterOpen by remember(p.uri) { mutableStateOf(false) }
+    var selectedTags by remember(p.uri) { mutableStateOf<Set<String>>(emptySet()) }
+    var filterIndex by remember(p.uri) { mutableStateOf<com.music.spotui.data.api.PlaylistFilterIndex?>(null) }
+    var filterLoading by remember(p.uri) { mutableStateOf(false) }
     // A song tapped in the found rows puts the keyboard away; the search and the list stay as they are.
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -754,11 +761,23 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             if (p.type == "liked" || p.type == "liked-artist") p.tracks.filter { SongPlayer.library["spotify:track:${it.spotifyTrackId}"] != false } else p.tracks
         }
     }
+    // The filter's genre tags are read from Spotify's artist metadata the first time the panel
+    // opens for this list and then kept on the phone.
+    LaunchedEffect(filterOpen, p.uri, all.size) {
+        if (!filterOpen || !findable || all.isEmpty()) return@LaunchedEffect
+        filterLoading = true
+        try {
+            filterIndex = com.music.spotui.data.api.PlaylistGenres.load(all)
+        } finally {
+            filterLoading = false
+        }
+    }
     // An own playlist in its own order: its songs can be moved by hand, a handle on each while
     // "Move" is on (asked on Discord).
     var moving by remember(p.uri) { mutableStateOf(false) }
-    val canMove = remember(p, vm.editableContext.value, sort, find) {
-        PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
+    val narrowing = find.ifBlank { if (selectedTags.isEmpty()) "" else "filtered" }
+    val canMove = remember(p, vm.editableContext.value, sort, narrowing) {
+        PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, narrowing, p.tracks.map { it.rowUid })
     }
     val reordering = moving && canMove
     // Unique and stable for a given list: a playlist can hold the same song twice (the id alone
@@ -766,9 +785,14 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     // the rows in one derived state: the list re-reads its rows outside composition (a like, a
     // search letter), and keys remembered apart from them could be one list behind (a crash).
     // Rows that move are keyed by their own id, which goes with them wherever they are put.
-    val shown by remember(p, find, sort, reordering) {
+    val shown by remember(p, find, sort, reordering, selectedTags, filterIndex) {
         derivedStateOf {
-            val found = if (findable) all.filter { com.music.spotui.ui.components.matchesFind(find, it.title, it.singer, it.album) } else all
+            val filter = selectedTags
+            val index = filterIndex
+            val found = if (findable) all.filter {
+                com.music.spotui.ui.components.matchesFind(find, it.title, it.singer, it.album) &&
+                    (filter.isEmpty() || index?.matches(it, filter) == true)
+            } else all
             com.music.spotui.ui.components.withRowKeys(if (findable) sort.apply(found) else found) { if (reordering) PlaylistReorder.key(it) else it.id.toString() }
         }
     }
@@ -825,16 +849,52 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                     .background(Brush.verticalGradient(listOf(headerTint(tint, 0.25f), PageBackground)))
                     .statusBarsPadding()
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .padding(12.dp)
-                        .wideClickable { navController.navigateUp() }
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.35f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .wideClickable { navController.navigateUp() }
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.35f))
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                    }
+                    if (findable && all.isNotEmpty()) {
+                        val active = filterOpen || selectedTags.isNotEmpty()
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .pressable(0.9f) {
+                                    filterOpen = !filterOpen
+                                    if (!filterOpen) selectedTags = emptySet()
+                                }
+                                .heightIn(min = com.music.spotui.ui.components.MinTouch)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color.Black.copy(alpha = 0.35f))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.Tune,
+                                    contentDescription = null,
+                                    tint = if (active) SpotifyGreen else AppText,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.playlist_filter_title),
+                                    color = if (active) SpotifyGreen else AppText,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
                 }
                 // The cover: two thirds of the width as on phones, but never more than 40 % of the
                 // window's height nor 360 dp (it grew to 686 dp on a landscape tablet, the whole
@@ -1142,8 +1202,11 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             }
             }
         }
-        if (shown.first.isEmpty() && find.isNotBlank()) item(key = "find-empty") {
-            com.music.spotui.ui.components.FindInListEmpty(stringResource(R.string.assisted_curation_search_empty_view_no_result_title, find.trim()))
+        if (rows.isEmpty() && (find.isNotBlank() || selectedTags.isNotEmpty())) item(key = "find-empty") {
+            com.music.spotui.ui.components.FindInListEmpty(
+                if (find.isNotBlank()) stringResource(R.string.assisted_curation_search_empty_view_no_result_title, find.trim())
+                else stringResource(R.string.playlist_filter_empty)
+            )
         }
         if (reordering) item(key = "reorder-hint") {
             Text(stringResource(R.string.playlist_reorder_hint), color = AppMuted, fontSize = 13.sp,
@@ -1166,7 +1229,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             ) }
         }
         // "Recommended songs", as under an own playlist in the official apps (an empty one too).
-        if (p.type == "playlist" && vm.editableContext.value && find.isBlank() && !p.isBlend) recommendedItems(vm, p, ctx, currentSongId)
+        if (p.type == "playlist" && vm.editableContext.value && find.isBlank() && selectedTags.isEmpty() && !p.isBlend) recommendedItems(vm, p, ctx, currentSongId)
         // Phone files added to this Spotify playlist on this phone (Spotify can't hold them).
         if (p.type == "playlist") {
             val playlistId = p.uri.substringAfterLast(":")
@@ -1189,7 +1252,7 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             }
         }
         if (p.type == "album") item(key = "similar") { SimilarAlbums(navController, p.tracks.firstOrNull()?.spotifyTrackId.orEmpty(), p.uri) }
-        item { Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace())) }
+        item { Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace() + if (filterOpen) 58.dp else 0.dp)) }
     }
     }
     com.music.spotui.ui.components.FastScrollbar(listState, Modifier.align(Alignment.CenterEnd))
@@ -1256,6 +1319,14 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             },
         ) { Text(stringResource(R.string.playlist_invite_join), fontWeight = FontWeight.Bold) }
     }
+    if (filterOpen) com.music.spotui.ui.components.ClassicPlaylistFilterBar(
+        chips = filterIndex?.chips.orEmpty(),
+        selected = selectedTags,
+        loading = filterLoading || filterIndex == null,
+        onToggle = { tag -> selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag },
+        onClose = { filterOpen = false; selectedTags = emptySet() },
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
+    )
     androidx.compose.material3.SnackbarHost(
         hostState = snackbar,
         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.music.spotui.ui.components.bottomBarsSpace()),

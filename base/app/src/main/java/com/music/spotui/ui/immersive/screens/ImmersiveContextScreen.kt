@@ -49,6 +49,7 @@ import com.music.spotui.ui.icons.rounded.QueueMusic
 import com.music.spotui.ui.icons.rounded.Search
 import com.music.spotui.ui.icons.rounded.Shuffle
 import com.music.spotui.ui.icons.rounded.SwapVert
+import com.music.spotui.ui.icons.rounded.Tune
 import com.music.spotui.ui.icons.rounded.ArrowDownward
 import com.music.spotui.ui.icons.rounded.ArrowUpward
 import androidx.compose.material3.CircularProgressIndicator
@@ -106,6 +107,7 @@ import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.DownloadAsk
 import com.music.spotui.ui.components.FastScrollbar
+import com.music.spotui.ui.components.ImmersivePlaylistFilterBar
 import com.music.spotui.ui.components.matchesFind
 import com.music.spotui.ui.components.withRowKeys
 import com.music.spotui.ui.immersive.Immersive
@@ -258,6 +260,11 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
     // "Find in Liked Songs / in playlist", opened from the top bar.
     var find by rememberSaveable { mutableStateOf("") }
     var finding by rememberSaveable { mutableStateOf(false) }
+    // The playlist filter chips: open, the picked tags and the artist genres they come from.
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var selectedTags by remember(p.uri) { mutableStateOf<Set<String>>(emptySet()) }
+    var filterIndex by remember(p.uri) { mutableStateOf<com.music.spotui.data.api.PlaylistFilterIndex?>(null) }
+    var filterLoading by remember(p.uri) { mutableStateOf(false) }
     // A song tapped in the found rows puts the keyboard away; the search and the list stay as they are.
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -388,20 +395,37 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
             if (isLiked) p.tracks.filter { SongPlayer.library["spotify:track:${it.spotifyTrackId}"] != false } else p.tracks
         }
     }
+    // The filter's genre tags are read from Spotify's artist metadata the first time the panel
+    // opens for this list and then kept on the phone.
+    LaunchedEffect(filterOpen, p.uri, all.size) {
+        if (!filterOpen || !findable || all.isEmpty()) return@LaunchedEffect
+        filterLoading = true
+        try {
+            filterIndex = com.music.spotui.data.api.PlaylistGenres.load(all)
+        } finally {
+            filterLoading = false
+        }
+    }
     // An own playlist in its own order: its songs can be moved by hand, a handle on each while
     // "Move" is on, as on the Classic page.
     var moving by remember(p.uri) { mutableStateOf(false) }
-    val canMove = remember(p, vm.editableContext.value, sort, find) {
-        PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, find, p.tracks.map { it.rowUid })
+    val narrowing = find.ifBlank { if (selectedTags.isEmpty()) "" else "filtered" }
+    val canMove = remember(p, vm.editableContext.value, sort, narrowing) {
+        PlaylistReorder.allowed(p.type, vm.editableContext.value, p.isBlend, sort.isCustom, p.complete, narrowing, p.tracks.map { it.rowUid })
     }
     val reordering = moving && canMove
     // The rows and their keys in one derived state: the list re-reads its rows outside composition
     // (a search letter, the "×" of the search), and keys remembered apart from them were one list
     // behind (a list that grows on the "×" ran out of keys: a crash). Rows that move are keyed by
     // their own id, which goes with them wherever they are put.
-    val shown by remember(p, find, sort, reordering) {
+    val shown by remember(p, find, sort, reordering, selectedTags, filterIndex) {
         derivedStateOf {
-            val found = if (findable) all.filter { matchesFind(find, it.title, it.singer, it.album) } else all
+            val filter = selectedTags
+            val index = filterIndex
+            val found = if (findable) all.filter {
+                matchesFind(find, it.title, it.singer, it.album) &&
+                    (filter.isEmpty() || index?.matches(it, filter) == true)
+            } else all
             withRowKeys(if (findable) sort.apply(found) else found) { if (reordering) PlaylistReorder.key(it) else it.id.toString() }
         }
     }
@@ -468,7 +492,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
       ) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = Immersive.BottomChrome),
+            contentPadding = PaddingValues(bottom = Immersive.BottomChrome + if (filterOpen) 58.dp else 0.dp),
             modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
         ) {
             item(key = "header") {
@@ -521,8 +545,11 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                     modifier = Modifier.padding(horizontal = Immersive.Gutter, vertical = 8.dp),
                 )
             }
-            if (rows.isEmpty() && find.isNotBlank()) item(key = "find-empty") {
-                ImmersiveMessageState(stringResource(R.string.assisted_curation_search_empty_view_no_result_title, find.trim()))
+            if (rows.isEmpty() && (find.isNotBlank() || selectedTags.isNotEmpty())) item(key = "find-empty") {
+                ImmersiveMessageState(
+                    if (find.isNotBlank()) stringResource(R.string.assisted_curation_search_empty_view_no_result_title, find.trim())
+                    else stringResource(R.string.playlist_filter_empty)
+                )
             }
             if (reordering) item(key = "reorder-hint") {
                 Text(
@@ -603,7 +630,7 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                 }
             }
             // "Recommended songs", as under an own playlist in the official apps (an empty one too).
-            if (p.type == "playlist" && vm.editableContext.value && find.isBlank() && !p.isBlend) immersiveRecommended(vm, p, context, currentSongId)
+            if (p.type == "playlist" && vm.editableContext.value && find.isBlank() && selectedTags.isEmpty() && !p.isBlend) immersiveRecommended(vm, p, context, currentSongId)
             // An album: "More like this", albums close to its first song.
             // Under an album's songs: its release date, label and copyright lines.
             if (p.type == "album" && p.footer.isNotEmpty() && find.isBlank()) item(key = "album-footer") {
@@ -634,6 +661,15 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
                         onClick = { finding = !finding },
                         tint = if (finding) Immersive.Accent else Immersive.Text,
                     )
+                    if (findable && all.isNotEmpty()) ImmersiveBarAction(
+                        icon = Icons.Rounded.Tune,
+                        contentDescription = stringResource(R.string.playlist_filter_title),
+                        onClick = {
+                            filterOpen = !filterOpen
+                            if (!filterOpen) selectedTags = emptySet()
+                        },
+                        tint = if (filterOpen || selectedTags.isNotEmpty()) Immersive.Accent else Immersive.Text,
+                    )
                     if (findable) Box {
                         ImmersiveBarAction(
                             icon = Icons.Rounded.SwapVert,
@@ -659,6 +695,14 @@ private fun ImmersiveContextContent(navController: NavController, vm: ContextVie
         )
         // Opened from a collaborative-playlist invitation (…?pt=): the playlist is joined from here.
         InviteJoinBar(vm, p, Modifier.align(Alignment.BottomCenter).padding(start = Immersive.Gutter, end = Immersive.Gutter, bottom = Immersive.BottomChrome))
+        if (filterOpen) ImmersivePlaylistFilterBar(
+            chips = filterIndex?.chips.orEmpty(),
+            selected = selectedTags,
+            loading = filterLoading || filterIndex == null,
+            onToggle = { tag -> selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag },
+            onClose = { filterOpen = false; selectedTags = emptySet() },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Immersive.BottomChrome),
+        )
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Immersive.BottomChrome),
