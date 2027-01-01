@@ -903,7 +903,7 @@ private fun DisplayPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
             }
         }
         immersiveGroup("display") {
-            if (look == com.music.spotui.data.preferences.Look.IMMERSIVE) row {
+            row {
                 val glass = com.music.spotui.ui.immersive.shell.liquidGlassAvailability()
                 val unsupported = glass == com.music.spotui.ui.immersive.shell.LiquidGlassAvailability.UNSUPPORTED
                 ImmersiveSwitchRow(

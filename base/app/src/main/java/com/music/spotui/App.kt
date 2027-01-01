@@ -1,5 +1,6 @@
 package com.music.spotui
 
+import com.music.spotui.ui.immersive.shell.immersiveHazeSource
 import com.music.spotui.ui.theme.tone
 import com.music.spotui.ui.theme.AppText
 
@@ -104,15 +105,15 @@ fun App() {
     // Liquid Glass (Settings > Display): the pages record themselves for the glass to refract.
     // Not provided while it is off or unsupported, so nothing is recorded for no reader.
     val glassPage = com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop()
-    val liquidGlass = immersive && com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive()
+    val liquidGlass = com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive()
     // Without it (Android 12+), the frost blurs the same recording, which follows page and tab
     // transitions frame by frame where Haze lagged behind.
-    val frostPage = immersive && !liquidGlass && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    val frostPage = !liquidGlass && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     // The floating chrome's fold (iOS 26): pages scroll it through immersiveChromeScroll().
     val chrome = com.music.spotui.ui.immersive.shell.rememberImmersiveChromeState()
     androidx.compose.runtime.CompositionLocalProvider(
         com.music.spotui.ui.look.LocalReduceMotion provides com.music.spotui.ui.look.rememberReduceMotion(),
-        com.music.spotui.ui.immersive.shell.LocalImmersiveHaze provides if (immersive) haze else null,
+        com.music.spotui.ui.immersive.shell.LocalImmersiveHaze provides haze,
         com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop provides if (liquidGlass) glassPage else null,
         com.music.spotui.ui.immersive.shell.LocalImmersiveFrostPage provides if (frostPage) glassPage else null,
         com.music.spotui.ui.immersive.shell.LocalImmersiveChrome provides if (immersive) chrome else null,
@@ -136,7 +137,8 @@ fun App() {
                 navHostController = navController,
                 // Immersive: each page marks its own list as what the glass bars blur (a source on
                 // the whole host would hold the pages' own top bars too).
-                modifier = if (immersive) Modifier.background(com.music.spotui.ui.immersive.Immersive.Page) else Modifier,
+                modifier = if (immersive) Modifier.background(com.music.spotui.ui.immersive.Immersive.Page)
+                else Modifier.immersiveHazeSource(),
             )
         }
       }

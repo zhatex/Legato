@@ -1,5 +1,6 @@
 package com.music.spotui.ui.components
 
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
 import com.music.spotui.ui.theme.tone
 import com.music.spotui.ui.theme.AppText
 
@@ -270,14 +271,19 @@ fun MiniPlayer() {
         }
     }
 
+    val glass = com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop.current != null
     Column(
         modifier = Modifier.pressable(0.96f) { com.music.spotui.ui.navigation.PlayerSheet.show() }
             // Where the full player rises from and sinks back to.
             .onGloballyPositioned { com.music.spotui.ui.navigation.PlayerSheet.miniTop = it.boundsInWindow().top }
             .padding(horizontal = 8.dp)
-            .clip(RoundedCornerShape(8.dp))
-            // Drawn: the colour follows a crossfade frame by frame without recomposing the card.
-            .drawBehind { drawRect(blend?.let { androidx.compose.ui.graphics.lerp(outgoingTint, animatedTint, it.progress()) } ?: animatedTint) }
+            .then(
+                if (glass) Modifier.immersiveGlassSurface(RoundedCornerShape(8.dp))
+                else Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    // Drawn: the colour follows a crossfade frame by frame without recomposing the card.
+                    .drawBehind { drawRect(blend?.let { androidx.compose.ui.graphics.lerp(outgoingTint, animatedTint, it.progress()) } ?: animatedTint) }
+            )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

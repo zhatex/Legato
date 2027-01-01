@@ -1,5 +1,6 @@
 package com.music.spotui.ui.navigation
 
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
 import com.music.spotui.ui.theme.AppText
 import com.music.spotui.ui.theme.AppMuted
 import com.music.spotui.ui.theme.AppShade
@@ -97,13 +98,16 @@ fun MainBottomNavigation(navController: NavHostController) {
         enter = androidx.compose.animation.EnterTransition.None,
         exit = androidx.compose.animation.ExitTransition.None,
         content = {
+            val glass = com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop.current != null &&
+                !com.music.spotui.data.preferences.SolidNavBar.on
             Box(
                 contentAlignment = Alignment.BottomCenter,
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Settings, Display: the fade over the list (the default), or solid black (from #15).
                     .then(
-                        if (com.music.spotui.data.preferences.SolidNavBar.on) Modifier.background(AppShade)
+                        if (glass) Modifier.immersiveGlassSurface(androidx.compose.ui.graphics.RectangleShape)
+                        // Settings, Display: the fade over the list (the default), or solid black (from #15).
+                        else if (com.music.spotui.data.preferences.SolidNavBar.on) Modifier.background(AppShade)
                         // Like the official bar: clear above the mini player, near-opaque by the tab icons,
                         // so covers scrolling underneath never compete with the labels.
                         else Modifier.background(Brush.verticalGradient(
@@ -227,11 +231,16 @@ fun MainNavigationRail(navController: NavHostController) {
     val shownRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     if (shownRoute == Routes.Player.route || shownRoute == Routes.Queue.route) return
     val tabs = rememberTabNavigation(navController)
+    val glass = com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop.current != null &&
+        !com.music.spotui.data.preferences.SolidNavBar.on
     Column(
         modifier = Modifier
             .fillMaxHeight()
             .width(88.dp)
-            .background(AppShade)
+            .then(
+                if (glass) Modifier.immersiveGlassSurface(androidx.compose.ui.graphics.RectangleShape)
+                else Modifier.background(AppShade)
+            )
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(top = 24.dp),

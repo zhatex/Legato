@@ -22,6 +22,7 @@ fun LookSheet(
     containerColor: Color,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (isImmersive()) ImmersiveGlassSheet(onDismissRequest, sheetState, content)
+    val glass = com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop.current != null
+    if (isImmersive() || glass) ImmersiveGlassSheet(onDismissRequest, sheetState, content)
     else ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = containerColor, content = content)
 }

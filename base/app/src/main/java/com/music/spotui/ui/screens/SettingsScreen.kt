@@ -428,6 +428,21 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.preferences.SolidNavBar.on,
                 onChecked = { com.music.spotui.data.preferences.SolidNavBar.set(ctx, it) },
             )
+            val glass = com.music.spotui.ui.immersive.shell.liquidGlassAvailability()
+            val unsupported = glass == com.music.spotui.ui.immersive.shell.LiquidGlassAvailability.UNSUPPORTED
+            OptionRow(
+                label = stringResource(R.string.settings_liquid_glass_title),
+                detail = stringResource(
+                    when (glass) {
+                        com.music.spotui.ui.immersive.shell.LiquidGlassAvailability.UNSUPPORTED -> R.string.settings_liquid_glass_unsupported
+                        com.music.spotui.ui.immersive.shell.LiquidGlassAvailability.REDUCED -> R.string.settings_liquid_glass_reduced
+                        com.music.spotui.ui.immersive.shell.LiquidGlassAvailability.AVAILABLE -> R.string.settings_liquid_glass_detail
+                    },
+                ),
+                checked = com.music.spotui.data.preferences.LiquidGlassPref.on && !unsupported,
+                enabled = !unsupported,
+                onChecked = { com.music.spotui.data.preferences.LiquidGlassPref.set(ctx, it) },
+            )
             OptionRow(
                 label = stringResource(R.string.settings_song_pip_title),
                 detail = stringResource(R.string.settings_song_pip_detail),

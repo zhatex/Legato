@@ -20,7 +20,8 @@ fun LookAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
 ) {
-    if (isImmersive()) ImmersiveAlertDialog(onDismissRequest, confirmButton, dismissButton, icon, title, text)
+    val glass = com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop.current != null
+    if (isImmersive() || glass) ImmersiveAlertDialog(onDismissRequest, confirmButton, dismissButton, icon, title, text)
     else AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
