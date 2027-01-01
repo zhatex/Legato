@@ -748,13 +748,31 @@ fun PlayerScreen(navController: NavController) {
         // laid out again at each frame of a held swipe, and the player shook (#192).
         if (!immersive && lyricsState is com.music.spotui.ui.viewmodel.LyricsViewModel.State.Loaded &&
             !audioBuffering && !adPlaying && com.music.spotui.data.preferences.PlayerLyricsCardPref.shown) item {
-            InlineLyrics(
-                title = songTitle,
-                artist = songSinger,
-                album = playerViewModel.currentSongAlbum.value,
-                accentColor = dominentColor,
-                onExpand = { showLyrics = true },
-            )
+            if (liquidGlass) {
+                CompositionLocalProvider(LocalImmersiveBackdrop provides playerBackdrop) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .immersiveGlassSurface(RoundedCornerShape(12.dp)),
+                    ) {
+                        InlineLyrics(
+                            title = songTitle,
+                            artist = songSinger,
+                            album = playerViewModel.currentSongAlbum.value,
+                            accentColor = dominentColor,
+                            onExpand = { showLyrics = true },
+                        )
+                    }
+                }
+            } else {
+                InlineLyrics(
+                    title = songTitle,
+                    artist = songSinger,
+                    album = playerViewModel.currentSongAlbum.value,
+                    accentColor = dominentColor,
+                    onExpand = { showLyrics = true },
+                )
+            }
         }
         }
         // Immersive: one compact strip at the bottom of the full-bleed artwork, the official
