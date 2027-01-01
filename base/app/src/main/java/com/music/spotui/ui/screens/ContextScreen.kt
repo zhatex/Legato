@@ -8,6 +8,11 @@ import com.music.spotui.ui.theme.AppText
 import com.music.spotui.ui.theme.headerTint
 
 import com.music.spotui.ui.theme.AppMuted
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive
+import com.music.spotui.ui.immersive.shell.backdrop.backdrops.layerBackdrop
 
 import com.music.spotui.ui.icons.filled.SwapVert
 import com.music.spotui.ui.icons.filled.DragHandle
@@ -53,6 +58,7 @@ import com.music.spotui.ui.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -826,12 +832,29 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             if (first > 3 && findNow.isBlank()) extrasShown = false
         }
     }
+    val glassActive = rememberLiquidGlassActive()
+    val contextBackdrop = rememberImmersiveBackdrop()
+    // As in the official app: once the header has mostly scrolled away, a bar in the page's colour
+    // fades in at the top with the back arrow and the name; the list no longer runs bare under the
+    // status bar. Its opacity follows the scroll in the draw phase (no recomposition per frame).
+    val barAlpha = remember(listState) {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) 1f else {
+                val h = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.toFloat() ?: return@derivedStateOf 0f
+                ((listState.firstVisibleItemScrollOffset - h * 0.6f) / (h * 0.2f)).coerceIn(0f, 1f)
+            }
+        }
+    }
+    val barShown by remember(listState) { derivedStateOf { barAlpha.value > 0f } }
     Box(Modifier.fillMaxSize()) {
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = { vm.refresh() },
         state = pullState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (glassActive) Modifier.layerBackdrop(contextBackdrop) else Modifier)
+            .background(PageBackground),
         // Below the status bar: the page's header runs under it.
         indicator = {
             androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
@@ -1256,36 +1279,37 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
     }
     }
     com.music.spotui.ui.components.FastScrollbar(listState, Modifier.align(Alignment.CenterEnd))
-    // As in the official app: once the header has mostly scrolled away, a bar in the page's colour
-    // fades in at the top with the back arrow and the name; the list no longer runs bare under the
-    // status bar. Its opacity follows the scroll in the draw phase (no recomposition per frame).
-    val barAlpha = remember(listState) {
-        androidx.compose.runtime.derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) 1f else {
-                val h = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.toFloat() ?: return@derivedStateOf 0f
-                ((listState.firstVisibleItemScrollOffset - h * 0.6f) / (h * 0.2f)).coerceIn(0f, 1f)
+    if (barShown) {
+        val barShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+        val bar: @Composable () -> Unit = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = barAlpha.value }
+                    .then(
+                        if (glassActive) Modifier.immersiveGlassSurface(barShape)
+                        else Modifier.background(headerTint(tint, 0.45f))
+                    )
+                    .statusBarsPadding()
+                    .height(56.dp),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp).wideClickable(horizontal = 8.dp, vertical = 8.dp) { navController.navigateUp() }.size(40.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                }
+                // Centred, as on the artist page.
+                Text(p.name, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f).padding(end = 56.dp).titleMarquee(iterations = 3))
             }
         }
-    }
-    val barShown by remember(listState) { androidx.compose.runtime.derivedStateOf { barAlpha.value > 0f } }
-    if (barShown) Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = barAlpha.value }
-            .background(headerTint(tint, 0.45f))
-            .statusBarsPadding()
-            .height(56.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 8.dp).wideClickable(horizontal = 8.dp, vertical = 8.dp) { navController.navigateUp() }.size(40.dp),
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+        if (glassActive) {
+            CompositionLocalProvider(LocalImmersiveBackdrop provides contextBackdrop) { bar() }
+        } else {
+            bar()
         }
-        // Centred, as on the artist page.
-        Text(p.name, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f).padding(end = 56.dp).titleMarquee(iterations = 3))
     }
     // Opened from a collaborative-playlist invitation (…?pt=): the playlist is joined from here.
     val invite by com.music.spotui.data.api.InviteLinks.pending.collectAsState()
