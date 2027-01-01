@@ -42,8 +42,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,6 +86,11 @@ import com.music.spotui.ui.components.prefetchHomeShortcuts
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.GridBackground
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive
+import com.music.spotui.ui.immersive.shell.backdrop.backdrops.layerBackdrop
 import com.music.spotui.ui.viewmodel.HomeViewModel
 
 
@@ -171,32 +180,47 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         }
     }
 
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
-    ) {
-        // Sticky filter row: content scrolls underneath it, like the official app.
-        stickyHeader {
-            // Fade (not a solid band): opaque under the status bar, transparent at the bottom.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
+    val glassActive = rememberLiquidGlassActive()
+    val homeBackdrop = rememberImmersiveBackdrop()
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    // The filter row floats over the feed: items scroll beneath it. With Liquid Glass on it is a
+    // glass bar that samples the recorded feed; otherwise it keeps the fading backdrop.
+    val header: @Composable (Boolean) -> Unit = { glass ->
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (glass) Modifier.immersiveGlassSurface(headerShape)
+                    else Modifier.background(
                         Brush.verticalGradient(
                             0f to Color(AppBackground.toArgb()),
                             0.55f to Color(AppBackground.toArgb()).copy(alpha = 0.85f),
                             1f to Color.Transparent,
                         )
                     )
-                    .statusBarsPadding()
-                    .padding(bottom = 10.dp)
-            ) {
-                HomeHeaderRow(navController, facet, onFacet)
-            }
+                )
+                .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
+                .statusBarsPadding()
+                .padding(bottom = 10.dp)
+        ) {
+            HomeHeaderRow(navController, facet, glass = glass, onFacet = onFacet)
         }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color(AppBackground.toArgb()))) {
+    LazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(
+            top = headerHeight,
+            bottom = com.music.spotui.ui.components.bottomBarsSpace(),
+        ),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (glassActive) Modifier.layerBackdrop(homeBackdrop) else Modifier)
+            .background(Color(AppBackground.toArgb()))
+    ) {
         shortcuts?.let { tiles ->
             item {
                 HomeShortcutGrid(navController, tiles)
@@ -208,13 +232,19 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel, facet: St
         // Sections from extensions (home.sections), after Spotify's own, each under its extension's name.
         item { com.music.spotui.extensions.ExtensionBlocks(app.myspoti.extensions.Hook.HOME, app.myspoti.extensions.Surface.HOME, "{}") }
     }
+    if (glassActive) {
+        CompositionLocalProvider(LocalImmersiveBackdrop provides homeBackdrop) { header(true) }
+    } else {
+        header(false)
+    }
+    }
 }
 
 /** Spotify-style top row: profile avatar on the left (opens Settings, like the
  *  official app's profile drawer), then the filter pills — one single row. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: (String) -> Unit) {
+private fun HomeHeaderRow(navController: NavController, facet: String, glass: Boolean = false, onFacet: (String) -> Unit) {
     var showProfile by remember { androidx.compose.runtime.mutableStateOf(false) }
     if (showProfile) ProfileSheet(onOpen = { route -> showProfile = false; navController.navigate(route) }) { showProfile = false }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -266,7 +296,7 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
             modifier = Modifier
                 .padding(vertical = 10.dp)
                 .size(width = 1.dp, height = 22.dp)
-                .background(tone(0xFF3E3E3E)),
+                .background(if (glass) Color.White.copy(alpha = 0.18f) else tone(0xFF3E3E3E)),
         )
         // Scrolls sideways if the pills don't fit, like Spotify's.
         Row(
@@ -285,31 +315,31 @@ private fun HomeHeaderRow(navController: NavController, facet: String, onFacet: 
                 "audiobooks-chip" to stringResource(R.string.audiobooks_title),
             )
             if (facet.isEmpty()) {
-                HomePill(stringResource(R.string.filter_chip_all_label), selected = true) {}
-                HomePill(labels.getValue("music-chip")) { onFacet("music-chip") }
+                HomePill(stringResource(R.string.filter_chip_all_label), selected = true, glass = glass) {}
+                HomePill(labels.getValue("music-chip"), glass = glass) { onFacet("music-chip") }
                 if (com.music.spotui.data.api.Features.PODCASTS) {
-                    HomePill(labels.getValue("podcasts-chip")) { onFacet("podcasts-chip") }
-                    HomePill(labels.getValue("audiobooks-chip")) { onFacet("audiobooks-chip") }
+                    HomePill(labels.getValue("podcasts-chip"), glass = glass) { onFacet("podcasts-chip") }
+                    HomePill(labels.getValue("audiobooks-chip"), glass = glass) { onFacet("audiobooks-chip") }
                 }
             } else {
                 val parent = com.music.spotui.data.entity.HomeSubChips.parentOf(facet) ?: facet
                 val subs = com.music.spotui.data.entity.HomeSubChips.byParent[parent].orEmpty()
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.clip(CircleShape).background(tone(0xFF2A2A2A)).clickable { onFacet("") }.padding(8.dp),
+                    modifier = Modifier.clip(CircleShape).background(if (glass) Color.White.copy(alpha = 0.12f) else tone(0xFF2A2A2A)).clickable { onFacet("") }.padding(8.dp),
                 ) {
                     Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringResource(R.string.filter_chip_all_label),
                         tint = AppText, modifier = Modifier.size(18.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    HomePill(labels[parent].orEmpty(), selected = true, shape = if (subs.isEmpty()) RoundedCornerShape(50) else JoinedStart) { onFacet(parent) }
+                    HomePill(labels[parent].orEmpty(), selected = true, glass = glass, shape = if (subs.isEmpty()) RoundedCornerShape(50) else JoinedStart) { onFacet(parent) }
                     subs.forEachIndexed { i, (id, label) ->
                         val shown = remember(id) { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
                         androidx.compose.animation.AnimatedVisibility(
                             visibleState = shown,
                             enter = androidx.compose.animation.expandHorizontally(expandFrom = Alignment.Start) + androidx.compose.animation.fadeIn(),
                         ) {
-                            HomePill(label, selected = facet == id, shape = if (i == subs.lastIndex) JoinedEnd else RoundedCornerShape(4.dp)) { onFacet(id) }
+                            HomePill(label, selected = facet == id, glass = glass, shape = if (i == subs.lastIndex) JoinedEnd else RoundedCornerShape(4.dp)) { onFacet(id) }
                         }
                     }
                 }
@@ -328,12 +358,16 @@ private val JoinedStart = RoundedCornerShape(topStartPercent = 50, bottomStartPe
 private val JoinedEnd = RoundedCornerShape(topStartPercent = 15, bottomStartPercent = 15, topEndPercent = 50, bottomEndPercent = 50)
 
 @Composable
-private fun HomePill(label: String, selected: Boolean = false, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50), onClick: () -> Unit) {
+private fun HomePill(label: String, selected: Boolean = false, glass: Boolean = false, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50), onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) com.music.spotui.ui.theme.AppAccent else tone(0xFF2A2A2A))
+            .background(
+                if (selected) com.music.spotui.ui.theme.AppAccent
+                else if (glass) Color.White.copy(alpha = 0.12f)
+                else tone(0xFF2A2A2A)
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
