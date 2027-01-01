@@ -1343,14 +1343,31 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             },
         ) { Text(stringResource(R.string.playlist_invite_join), fontWeight = FontWeight.Bold) }
     }
-    if (filterOpen) com.music.spotui.ui.components.ClassicPlaylistFilterBar(
-        chips = filterIndex?.chips.orEmpty(),
-        selected = selectedTags,
-        loading = filterLoading || filterIndex == null,
-        onToggle = { tag -> selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag },
-        onClose = { filterOpen = false; selectedTags = emptySet() },
-        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
-    )
+    if (filterOpen) {
+        val filterBarContent: @Composable () -> Unit = {
+            com.music.spotui.ui.components.ClassicPlaylistFilterBar(
+                chips = filterIndex?.chips.orEmpty(),
+                selected = selectedTags,
+                loading = filterLoading || filterIndex == null,
+                onToggle = { tag -> selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag },
+                onClose = { filterOpen = false; selectedTags = emptySet() },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
+            )
+        }
+        if (glassActive) {
+            CompositionLocalProvider(LocalImmersiveBackdrop provides contextBackdrop) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .immersiveGlassSurface(RoundedCornerShape(20.dp)),
+                ) {
+                    filterBarContent()
+                }
+            }
+        } else {
+            filterBarContent()
+        }
+    }
     androidx.compose.material3.SnackbarHost(
         hostState = snackbar,
         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.music.spotui.ui.components.bottomBarsSpace()),
