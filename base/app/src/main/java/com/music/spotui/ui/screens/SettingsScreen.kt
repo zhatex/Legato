@@ -42,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +64,11 @@ import kotlinx.coroutines.launch
 import com.music.spotui.ui.components.DownloadQualityPicker
 import com.music.spotui.ui.components.StreamingQualityPicker
 import com.music.spotui.ui.theme.AppBackground
+import com.music.spotui.ui.immersive.shell.immersiveGlassSurface
+import com.music.spotui.ui.immersive.shell.LocalImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberImmersiveBackdrop
+import com.music.spotui.ui.immersive.shell.rememberLiquidGlassActive
+import com.music.spotui.ui.immersive.shell.backdrop.backdrops.layerBackdrop
 
 /**
  * Settings, on one page: sound quality (streaming and downloads), the download source,
@@ -82,36 +90,89 @@ fun SettingsScreen(navController: NavController) {
     // Settings' search: null while closed.
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     androidx.activity.compose.BackHandler(enabled = query != null) { query = null }
-    Column(Modifier.fillMaxSize().background(AppBackground).statusBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)) {
-            IconButton(onClick = { if (sub != null) sub = null else navController.popBackStack() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+    val glassActive = rememberLiquidGlassActive()
+    val settingsBackdrop = rememberImmersiveBackdrop()
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val headerShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    // One tab per group, shown in [TAB_ORDER]: where the music comes from first (the music
+    // account, then the sources that play and download), then how it is listened to, then the app.
+    val tabs = listOf(R.string.settings_section_playback, R.string.settings_sources_tab, R.string.settings_section_lyrics, R.string.settings_section_downloads,
+        R.string.settings_tab_appearance, R.string.settings_tab_about, R.string.accounts_title, R.string.settings_section_library)
+    // Title, search field and tabs float over the settings rows; with Liquid Glass on the header
+    // samples the recorded rows instead of the app's outer page.
+    val header: @Composable (Boolean) -> Unit = { glass ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (glass) Modifier.immersiveGlassSurface(headerShape)
+                    else Modifier.background(AppBackground)
+                )
+                .onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
+                .statusBarsPadding()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)) {
+                IconButton(onClick = { if (sub != null) sub = null else navController.popBackStack() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                }
+                Text(stringResource(if (sub == SUB_TRANSITIONS) R.string.settings_transitions_title else R.string.settings_title),
+                    color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (sub == null) IconButton(onClick = { query = if (query == null) "" else null }) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = stringResource(R.string.settings_search), tint = AppText)
+                }
             }
-            Text(stringResource(if (sub == SUB_TRANSITIONS) R.string.settings_transitions_title else R.string.settings_title),
-                color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (sub == null) IconButton(onClick = { query = if (query == null) "" else null }) {
-                Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = stringResource(R.string.settings_search), tint = AppText)
+            // The search button: a field over the tabs, the rows of every tab it finds; a tap opens its tab.
+            query?.let { q ->
+                val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+                androidx.compose.material3.OutlinedTextField(
+                    value = q, onValueChange = { query = it }, singleLine = true,
+                    placeholder = { Text(stringResource(R.string.settings_search_hint), color = AppMuted) },
+                    leadingIcon = { Icon(androidx.compose.material.icons.Icons.Default.Search, null, tint = AppMuted) },
+                    shape = RoundedCornerShape(24.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = AppText, unfocusedTextColor = AppText, focusedBorderColor = com.music.spotui.ui.theme.AppAccent,
+                        unfocusedBorderColor = if (glass) Color.White.copy(alpha = 0.22f) else tone(0xFF3E3E3E), cursorColor = com.music.spotui.ui.theme.AppAccent,
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        .then(Modifier.focusRequester(focus)),
+                )
+                androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            }
+            if (sub != SUB_TRANSITIONS && query.isNullOrBlank()) {
+                androidx.compose.material3.ScrollableTabRow(
+                    selectedTabIndex = TAB_ORDER.indexOf(tab).coerceAtLeast(0), containerColor = Color.Transparent, contentColor = AppText, edgePadding = 12.dp,
+                    indicator = { positions ->
+                        androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
+                            Modifier.tabIndicatorOffset(positions[TAB_ORDER.indexOf(tab).coerceAtLeast(0)]), color = com.music.spotui.ui.theme.AppAccent)
+                    },
+                    divider = { HorizontalDivider(color = if (glass) Color.White.copy(alpha = 0.18f) else tone(0xFF2A2A2A)) },
+                ) {
+                    TAB_ORDER.forEach { i ->
+                        androidx.compose.material3.Tab(
+                            selected = tab == i, onClick = { tab = i },
+                            text = { Text(stringResource(tabs[i]), fontSize = 14.sp, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal) },
+                            selectedContentColor = AppText, unselectedContentColor = AppMuted,
+                        )
+                    }
+                }
             }
         }
-        // The search button: a field over the tabs, the rows of every tab it finds; a tap opens its tab.
-        query?.let { q ->
-            val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-            androidx.compose.material3.OutlinedTextField(
-                value = q, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text(stringResource(R.string.settings_search_hint), color = AppMuted) },
-                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Default.Search, null, tint = AppMuted) },
-                shape = RoundedCornerShape(24.dp),
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = AppText, unfocusedTextColor = AppText, focusedBorderColor = com.music.spotui.ui.theme.AppAccent,
-                    unfocusedBorderColor = tone(0xFF3E3E3E), cursorColor = com.music.spotui.ui.theme.AppAccent,
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                    .then(Modifier.focusRequester(focus)),
-            )
-            androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-            if (q.isNotBlank()) {
+    }
+
+    Box(Modifier.fillMaxSize().background(AppBackground)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (glassActive) Modifier.layerBackdrop(settingsBackdrop) else Modifier)
+                .background(AppBackground)
+        ) {
+            val activeQuery = query
+            if (activeQuery != null && activeQuery.isNotBlank()) {
+                val q = activeQuery
                 val hits = SettingsSearch.search(SettingsSearch.classic, q) { ctx.getString(it) }
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                    Spacer(Modifier.height(headerHeight))
                     if (hits.isEmpty()) Text(stringResource(R.string.settings_search_empty), color = AppMuted, fontSize = 14.sp,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
                     hits.forEach { h ->
@@ -126,37 +187,15 @@ fun SettingsScreen(navController: NavController) {
                         }
                     }
                 }
-                return@Column
-            }
-        }
-        if (sub == SUB_TRANSITIONS) {
-            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-                TransitionsRow()
-                Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace()))
-            }
-            return@Column
-        }
-        // One tab per group, shown in [TAB_ORDER]: where the music comes from first (the music
-        // account, then the sources that play and download), then how it is listened to, then the app.
-        val tabs = listOf(R.string.settings_section_playback, R.string.settings_sources_tab, R.string.settings_section_lyrics, R.string.settings_section_downloads,
-            R.string.settings_tab_appearance, R.string.settings_tab_about, R.string.accounts_title, R.string.settings_section_library)
-        androidx.compose.material3.ScrollableTabRow(
-            selectedTabIndex = TAB_ORDER.indexOf(tab).coerceAtLeast(0), containerColor = Color.Transparent, contentColor = AppText, edgePadding = 12.dp,
-            indicator = { positions ->
-                androidx.compose.material3.TabRowDefaults.SecondaryIndicator(
-                    Modifier.tabIndicatorOffset(positions[TAB_ORDER.indexOf(tab).coerceAtLeast(0)]), color = com.music.spotui.ui.theme.AppAccent)
-            },
-            divider = { HorizontalDivider(color = tone(0xFF2A2A2A)) },
-        ) {
-            TAB_ORDER.forEach { i ->
-                androidx.compose.material3.Tab(
-                    selected = tab == i, onClick = { tab = i },
-                    text = { Text(stringResource(tabs[i]), fontSize = 14.sp, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal) },
-                    selectedContentColor = AppText, unselectedContentColor = AppMuted,
-                )
-            }
-        }
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            } else if (sub == SUB_TRANSITIONS) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                    Spacer(Modifier.height(headerHeight))
+                    TransitionsRow()
+                    Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace()))
+                }
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                    Spacer(Modifier.height(headerHeight))
             // The first source of each order, when it is an extension announcing settings in that tab.
             val registry by com.music.spotui.extensions.Extensions.registry.collectAsStateWithLifecycle()
             // A source picked in the player for this session leads too ([com.music.spotui.extensions.SessionSource]).
@@ -568,6 +607,13 @@ fun SettingsScreen(navController: NavController) {
             // Clear of the mini player and the navigation bar, as every other page (96 dp left the
             // last rows, "Restart the player" among them, under the mini player).
             Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace()))
+                }
+            }
+        }
+        if (glassActive) {
+            CompositionLocalProvider(LocalImmersiveBackdrop provides settingsBackdrop) { header(true) }
+        } else {
+            header(false)
         }
     }
 }
