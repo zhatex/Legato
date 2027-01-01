@@ -872,52 +872,65 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
                     .background(Brush.verticalGradient(listOf(headerTint(tint, 0.25f), PageBackground)))
                     .statusBarsPadding()
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
+                val topRow: @Composable () -> Unit = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
-                            .wideClickable { navController.navigateUp() }
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.35f))
+                            .fillMaxWidth()
+                            .padding(12.dp)
+                            .then(
+                                if (glassActive) Modifier.immersiveGlassSurface(RoundedCornerShape(20.dp))
+                                else Modifier
+                            ),
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
-                    }
-                    if (findable && all.isNotEmpty()) {
-                        val active = filterOpen || selectedTags.isNotEmpty()
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .pressable(0.9f) {
-                                    filterOpen = !filterOpen
-                                    if (!filterOpen) selectedTags = emptySet()
-                                }
-                                .heightIn(min = com.music.spotui.ui.components.MinTouch)
-                                .clip(RoundedCornerShape(20.dp))
+                                .wideClickable { navController.navigateUp() }
+                                .size(40.dp)
+                                .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.35f))
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Tune,
-                                    contentDescription = null,
-                                    tint = if (active) SpotifyGreen else AppText,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    stringResource(R.string.playlist_filter_title),
-                                    color = if (active) SpotifyGreen else AppText,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+                        }
+                        if (findable && all.isNotEmpty()) {
+                            val active = filterOpen || selectedTags.isNotEmpty()
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .pressable(0.9f) {
+                                        filterOpen = !filterOpen
+                                        if (!filterOpen) selectedTags = emptySet()
+                                    }
+                                    .heightIn(min = com.music.spotui.ui.components.MinTouch)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Color.Black.copy(alpha = 0.35f))
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Tune,
+                                        contentDescription = null,
+                                        tint = if (active) SpotifyGreen else AppText,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(R.string.playlist_filter_title),
+                                        color = if (active) SpotifyGreen else AppText,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
                             }
                         }
                     }
+                }
+                if (glassActive) {
+                    CompositionLocalProvider(LocalImmersiveBackdrop provides contextBackdrop) { topRow() }
+                } else {
+                    topRow()
                 }
                 // The cover: two thirds of the width as on phones, but never more than 40 % of the
                 // window's height nor 360 dp (it grew to 686 dp on a landscape tablet, the whole
