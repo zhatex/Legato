@@ -31,6 +31,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -79,7 +80,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -846,6 +849,63 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
         }
     }
     val barShown by remember(listState) { derivedStateOf { barAlpha.value > 0f } }
+    val density = LocalDensity.current
+    var topBarHeight by remember { mutableStateOf(0.dp) }
+    val topRow: @Composable () -> Unit = {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+                .then(
+                    if (glassActive) Modifier.immersiveGlassSurface(RoundedCornerShape(20.dp))
+                    else Modifier
+                ),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .wideClickable { navController.navigateUp() }
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.35f))
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
+            }
+            if (findable && all.isNotEmpty()) {
+                val active = filterOpen || selectedTags.isNotEmpty()
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .pressable(0.9f) {
+                            filterOpen = !filterOpen
+                            if (!filterOpen) selectedTags = emptySet()
+                        }
+                        .heightIn(min = com.music.spotui.ui.components.MinTouch)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Tune,
+                            contentDescription = null,
+                            tint = if (active) SpotifyGreen else AppText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(R.string.playlist_filter_title),
+                            color = if (active) SpotifyGreen else AppText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
         isRefreshing = refreshing,
@@ -864,74 +924,17 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
             )
         },
     ) {
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(revealPull)) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize().nestedScroll(revealPull),
+        contentPadding = PaddingValues(top = topBarHeight),
+    ) {
         item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(headerTint(tint, 0.25f), PageBackground)))
-                    .statusBarsPadding()
             ) {
-                val topRow: @Composable () -> Unit = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp)
-                            .then(
-                                if (glassActive) Modifier.immersiveGlassSurface(RoundedCornerShape(20.dp))
-                                else Modifier
-                            ),
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .wideClickable { navController.navigateUp() }
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.35f))
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
-                        }
-                        if (findable && all.isNotEmpty()) {
-                            val active = filterOpen || selectedTags.isNotEmpty()
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .pressable(0.9f) {
-                                        filterOpen = !filterOpen
-                                        if (!filterOpen) selectedTags = emptySet()
-                                    }
-                                    .heightIn(min = com.music.spotui.ui.components.MinTouch)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(Color.Black.copy(alpha = 0.35f))
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Tune,
-                                        contentDescription = null,
-                                        tint = if (active) SpotifyGreen else AppText,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        stringResource(R.string.playlist_filter_title),
-                                        color = if (active) SpotifyGreen else AppText,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (glassActive) {
-                    CompositionLocalProvider(LocalImmersiveBackdrop provides contextBackdrop) { topRow() }
-                } else {
-                    topRow()
-                }
                 // The cover: two thirds of the width as on phones, but never more than 40 % of the
                 // window's height nor 360 dp (it grew to 686 dp on a landscape tablet, the whole
                 // first screen). Large windows put it beside the title, details and actions.
@@ -1290,6 +1293,26 @@ private fun ContextContent(navController: NavController, vm: ContextViewModel, p
         if (p.type == "album") item(key = "similar") { SimilarAlbums(navController, p.tracks.firstOrNull()?.spotifyTrackId.orEmpty(), p.uri) }
         item { Spacer(Modifier.height(com.music.spotui.ui.components.bottomBarsSpace() + if (filterOpen) 58.dp else 0.dp)) }
     }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } }
+    ) {
+        if (glassActive) {
+            CompositionLocalProvider(LocalImmersiveBackdrop provides contextBackdrop) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .immersiveGlassSurface(RoundedCornerShape(20.dp)),
+                ) {
+                    topRow()
+                }
+            }
+        } else {
+            topRow()
+        }
     }
     com.music.spotui.ui.components.FastScrollbar(listState, Modifier.align(Alignment.CenterEnd))
     if (barShown) {
