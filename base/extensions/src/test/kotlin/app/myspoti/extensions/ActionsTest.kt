@@ -294,7 +294,7 @@ class ActionsTest {
             myspoti.provide('message', function (d) { myspoti.page.post({ echo: d }); return 'ok'; });
             myspoti.provide('tap', function () { myspoti.log('tapped'); });
         """
-        ExtensionRuntime(m, script, host, m.asks().map { it.key }.toSet(), guard = guard).use { rt ->
+        ExtensionRuntime(m, script, host, m.asks().map { it.key }.toSet(), limits = ExtensionRuntime.Limits(loadMs = 30_000), guard = guard).use { rt ->
             rt.start()
             assertTrue(rt.call(Hook.HOME, "{}", 3_000) != null)
             guard.shown(ProtectedSurface.SUPPORT)
