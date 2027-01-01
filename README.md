@@ -138,7 +138,7 @@ Release APKs (signed with your own key in `base/keystore/keystore.properties`):
 
 ```bash
 cd base
-./gradlew assembleRelease collectApks -PappVersionName=1.0.10 -PappVersionCode=210
+./gradlew assembleRelease collectApks -PappVersionName=1.0.11-beta.1 -PappVersionCode=211
 ```
 
 Last.fm scrobbling needs API credentials from [last.fm/api/account/create](https://www.last.fm/api/account/create); pass them as `-PlastfmApiKey=… -PlastfmSecret=…` (or `LASTFM_API_KEY` / `LASTFM_SECRET` environment variables / repository secrets). Without them Last.fm is hidden and ListenBrainz still works.

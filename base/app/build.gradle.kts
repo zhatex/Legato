@@ -41,7 +41,7 @@ android {
     // One app id for every channel (stable and beta updates install over each other, the channel is a
     // setting in About), plus a separate id for the development Mix Lab build.
     // Local builds (no version given) are on the beta side, like the phone test builds.
-    val version = (findProperty("appVersionName") as String?) ?: "1.0.10"
+    val version = (findProperty("appVersionName") as String?) ?: "1.0.11-beta.1"
     // "-beta" as in UpdateChecker.isBeta, one predicate for the app id, the label and the log stripping.
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
@@ -55,7 +55,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
-        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 210
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 211
         versionName = version
         // GitHub "owner/repo" whose releases the app checks for updates; empty = off
         // (local builds). CI sets it to the repository it builds.
@@ -246,14 +246,14 @@ dependencies {
 }
 /**
  * `./gradlew :app:collectApks` after assembleRelease: the APKs under clear names in
- * build/release-apks/: Legato-1.0.10-ARMv8.apk (64-bit phones, almost all of them),
- * Legato-1.0.10-ARMv7.apk (32-bit), Legato-1.0.10-universal.apk (both)
- * and Legato-1.0.10-TV.apk
+ * build/release-apks/: Legato-1.0.11-beta.1-ARMv8.apk (64-bit phones, almost all of them),
+ * Legato-1.0.11-beta.1-ARMv7.apk (32-bit), Legato-1.0.11-beta.1-universal.apk (both)
+ * and Legato-1.0.11-beta.1-TV.apk
  * (Android TV: the universal APK, since many TVs run 32-bit apps on a 64-bit chip).
  */
 tasks.register("collectApks") {
     mustRunAfter("assembleRelease")
-    val version = (findProperty("appVersionName") as String?) ?: "1.0.10"
+    val version = (findProperty("appVersionName") as String?) ?: "1.0.11-beta.1"
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     val app = when { findProperty("overDev") != null -> "$APK_NAME-dev"; beta -> "$APK_NAME-Beta"; else -> APK_NAME }
     // Copies: the configuration cache cannot keep a reference to the script's own values.

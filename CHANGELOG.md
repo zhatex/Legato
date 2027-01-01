@@ -2,6 +2,14 @@
 
 Each release on GitHub shows its section below. The app shows it too when it offers the update. Every detail: [docs/CHANGELOG-full.md](docs/CHANGELOG-full.md).
 
+## 1.0.11-beta.1
+
+- **Liquid Glass on the Classic look**: the top bars, filter rows, inline lyrics card, collapsing context bar, settings/library/home/search headers, playlist filter bar and playlist invite banner now use Liquid Glass, and the Classic shell and dialogs got the same treatment.
+- **Spotify-style genre filters for playlists**.
+- **Repository links and checks** now point at `zhatex/Legato`.
+- **Default look**: the Immersive look (with Liquid Glass) is now the default.
+- Internals: `versionCode` 211.
+
 ## 1.0.10
 
 - **Free downloads without extensions**: when you download a song and no download extension has it, Legato now looks for a free, legal copy on Archive.org by title, artist and length. Files are checked as real audio of the right length and encrypted on your phone like extension downloads. An installed download-source extension is still tried first.
