@@ -24,7 +24,7 @@ Each release on GitHub shows its section below. The app shows it too when it off
 
 - 🆔 **Legato now has its own identity**: package `io.github.zhatex.legato` instead of `app.myspoti`. Android installs it as a new app next to 1.0.6: sign in again, re-add your extensions, then uninstall the old app (downloads and settings do not transfer). The Wear OS app must be updated too.
 - 🔗 **Own pass links and watch link**: pass QR codes now use `legato://pass`, and the phone/watch link uses `/legato/...` paths and the `_legato._tcp` network name. Old `orpheon://pass` and `orpheon-pass:` QR codes are still accepted by the phone; old companion builds expecting the `orpheon` identifiers no longer pair with 1.0.7.
-- 📦 **Independence from the original author's servers**: metadata scripts are bundled and remote script fetching is off; the extension list and block list come from `zhatex/Myspot`; report links and User-Agents say Legato and point to this repository.
+- 📦 **Independence from the original author's servers**: metadata scripts are bundled and remote script fetching is off; the extension list and block list come from `zhatex/Legato`; report links and User-Agents say Legato and point to this repository.
 - 🔐 **GitHub sign-in only when configured**: the OAuth client ID comes from the build (`-PgithubClientId` or `GITHUB_CLIENT_ID`); with none set, rating sign-in is hidden.
 - ⚖️ **Credits**: About now says "Based on Orpheon (formerly Myspoti) by kota-zo, GPL-3.0" with links, and `NOTICE` records the date of these modifications. `LICENSE`, copyright headers and third-party notices are kept.
 - 🔧 Internals: hardcoded package-based intent and notification names updated; preference, database and extension API names unchanged. `versionCode` 207.

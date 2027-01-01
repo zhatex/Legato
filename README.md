@@ -1,15 +1,15 @@
 # Legato
 
-[![Release](https://img.shields.io/github/v/release/zhatex/Myspot)](https://github.com/zhatex/Myspot/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/github/license/zhatex/Myspot)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/zhatex/Myspot?style=social)](https://github.com/zhatex/Myspot/stargazers)
+[![Release](https://img.shields.io/github/v/release/zhatex/Legato)](https://github.com/zhatex/Legato/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/github/license/zhatex/Legato)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/zhatex/Legato?style=social)](https://github.com/zhatex/Legato/stargazers)
 
 **A free, open-source music player for Android, Android TV and Wear OS that uses your own Spotify account.**
 
 No ads added by the app, no tracking, nothing sent to the developer. A free Spotify account is enough; ads on a free account are blocked during playback.
 
 <p align="center">
-  <a href="https://github.com/zhatex/Myspot/releases/latest"><b>⬇ Download the latest release</b></a>
+  <a href="https://github.com/zhatex/Legato/releases/latest"><b>⬇ Download the latest release</b></a>
 </p>
 
 > Legato is a community fork of [Orpheon](https://github.com/kota-zo/Orpheon) (formerly [Myspoti](https://github.com/kota-zo/myspoti)) by kota-zo and its contributors, released under GPL-3.0. See [Origin](#origin) and [Credits](#credits).
@@ -66,7 +66,7 @@ Because playback goes through Spotify's own player, your plays are reported to S
 
 ## Install
 
-1. Download an APK from the [latest release](https://github.com/zhatex/Myspot/releases/latest). Android 8.0 or later is required.
+1. Download an APK from the [latest release](https://github.com/zhatex/Legato/releases/latest). Android 8.0 or later is required.
 2. Open it. Android asks once to allow installs from your browser or file manager.
 3. Tap **Log in with Spotify**, sign in, pick your sound quality, and you're done.
 
@@ -116,7 +116,7 @@ Choose **Music account → YouTube Music** (in first-run setup or Settings) and 
 Update to the latest release and, if needed, sign out of YouTube Music and reconnect with cookies. Report it with Settings → **Export a diagnostic report**; the report never includes your passwords or cookies.
 
 **Spotify refused to play a song. What can I do?**
-Some new or free accounts are refused by Spotify. Go to Settings → **Export a diagnostic report** and attach it to a [GitHub issue](https://github.com/zhatex/Myspot/issues). The report contains the app's recent log and your phone model, never your password or login tokens.
+Some new or free accounts are refused by Spotify. Go to Settings → **Export a diagnostic report** and attach it to a [GitHub issue](https://github.com/zhatex/Legato/issues). The report contains the app's recent log and your phone model, never your password or login tokens.
 
 **Do downloaded songs count in my Wrapped?**
 No. Downloaded songs play from your phone and aren't reported to Spotify. They still count in Legato's own recap. Streamed songs count as usual.
@@ -161,7 +161,7 @@ More details: [`base/api-spotify/README.md`](base/api-spotify/README.md) and [`d
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome in [issues](https://github.com/zhatex/Myspot/issues). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Bug reports, ideas and pull requests are welcome in [issues](https://github.com/zhatex/Legato/issues). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 If you enjoy Legato, a ⭐ on GitHub helps other people find it.
 

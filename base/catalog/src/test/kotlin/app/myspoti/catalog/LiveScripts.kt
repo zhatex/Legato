@@ -20,7 +20,7 @@ class LiveScripts {
         val isrc = System.getenv("CATALOG_ISRC") ?: "USUM71703861"
         val http = OkScripts()
         for (spec in listOf(ScriptSpec.DEEZER, ScriptSpec.TIDAL, ScriptSpec.YOUTUBE_MUSIC)) {
-            val p = ScriptProvider(spec, http, "Legato (https://github.com/zhatex/Myspot)")
+            val p = ScriptProvider(spec, http, "Legato (https://github.com/zhatex/Legato)")
             val n = spec.id
             var hit: Hit? = null
             step("$n tracks") {
@@ -53,7 +53,7 @@ class LiveScripts {
             val (t, a, d) = l.split('\t')
             Triple(t, a, d.toLong())
         }
-        val ua = "Legato (https://github.com/zhatex/Myspot)"
+        val ua = "Legato (https://github.com/zhatex/Legato)"
         val http = OkScripts()
         for (spec in listOf(ScriptSpec.DEEZER, ScriptSpec.TIDAL, ScriptSpec.YOUTUBE_MUSIC)) {
             val c = ProviderChain(listOf(ScriptProvider(spec, http, ua)), timeoutMs = 25_000)

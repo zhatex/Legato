@@ -20,7 +20,7 @@ import com.music.spotui.data.preferences.LookPref
  * sold): it unlocks cosmetic thank-yous only (accent colour, app icon, badge).
  */
 object SupportReminder {
-    const val URL = "https://github.com/zhatex/Myspot"
+    const val URL = "https://github.com/zhatex/Legato"
     /** The repository, where a star helps others find the app. */
     const val SPONSORS_URL = URL
     const val FIRST_AFTER_MS = 24L * 3_600_000

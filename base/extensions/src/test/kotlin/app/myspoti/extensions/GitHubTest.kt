@@ -213,12 +213,12 @@ class GitHubTest {
         assertEquals("new/ext", GitHub.repoOf("https://codeload.github.com/new/ext/zip/refs/heads/main"))
         assertNull(GitHub.repoOf("https://objects.githubusercontent.com/x/y"))
         val report = GitHub.reportUrl("a.b.c", "1.0", "me/ext", "ff")
-        assertTrue(report.startsWith("https://github.com/zhatex/Myspot/issues/new?template=report-extension.yml&labels=report&title=Report%3A%20a.b.c&extension=a.b.c&version=1.0"))
+        assertTrue(report.startsWith("https://github.com/zhatex/Legato/issues/new?template=report-extension.yml&labels=report&title=Report%3A%20a.b.c&extension=a.b.c&version=1.0"))
         assertTrue(report.endsWith("&source=https%3A%2F%2Fgithub.com%2Fme%2Fext&sha256=ff"))
         assertFalse(report.contains(' '))
     }
 
-    /** The files of the official repository (zhatex/Myspot, extensions/) are read by the app as they are. */
+    /** The files of the official repository (zhatex/Legato, extensions/) are read by the app as they are. */
     @Test fun theOfficialRepositoryFilesAreReadByTheApp() {
         val blocked = BlockList.parse("""{ "blocked": [ { "id": "io.github.a.b", "reason": "x" }, { "id": "io.github.c.d", "sha256": ["AB"], "reason": "y" } ], "flagged": [ { "id": "io.github.e.f", "reason": "z" } ] }""")
         assertNotNull(blocked.blocks("io.github.a.b", "anything"))

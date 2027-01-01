@@ -1504,7 +1504,7 @@ box as the install prompt, and **Accept** (enabled once the box is ticked) / **K
 stays on the phone: **Revert to X** on the extension's page brings it back in one tap (and the
 version left is not reapplied by itself).
 
-**Kill switch.** Once a day the app reads `extensions/blocked.json` from `zhatex/Myspot` (a
+**Kill switch.** Once a day the app reads `extensions/blocked.json` from `zhatex/Legato` (a
 missing file is an empty list): `{ "blocked": [{ "id": "…", "sha256": ["…"], "reason": "…" }],
 "flagged": [{ "id": "…", "reason": "…" }] }`. A blocked id (every package, or the hashes listed) is
 turned off with a notice and cannot be turned on, installed or reverted to; a flagged one (reported
@@ -1526,14 +1526,14 @@ signs in with GitHub (device code, no password in the app) once that is enabled.
 
 Hidden behind **Show all**: blocked or flagged extensions, a score under 0.4 with 10 votes or more,
 and repositories not updated for 18 months. Every store page has **Report**: it opens a prefilled
-report form (`report-extension.yml`) on `zhatex/Myspot` in the browser (the extension's id, version, repository and
+report form (`report-extension.yml`) on `zhatex/Legato` in the browser (the extension's id, version, repository and
 sha256; nothing about the user).
 
 ### 9.3 Publish in 5 minutes
 
 Nobody approves an extension: you publish it in your own GitHub repository, and the store finds it
 by its topic. Legato does not host, review or endorse third-party extensions; read the
-[policy](https://github.com/zhatex/Myspot/blob/main/docs/extensions/POLICY.md) (no DRM circumvention,
+[policy](https://github.com/zhatex/Legato/blob/main/docs/extensions/POLICY.md) (no DRM circumvention,
 piracy, credential theft, fake plays, malware) before you publish.
 
 1. **Start from the template**, `github.com/kota-zo/myspoti-extension-template` (to be published):
@@ -1567,7 +1567,7 @@ Changing an action, a host or a `why` in an update is fine: users are asked once
 words. Keep `id` and the repository: a changed one is shown as a different source.
 
 **Reports and takedowns.** The Report button on a store page opens the report form of
-`zhatex/Myspot` (prefilled with the id, version, source and sha256). On a valid report the owner adds
+`zhatex/Legato` (prefilled with the id, version, source and sha256). On a valid report the owner adds
 the extension to `extensions/blocked.json` (turned off on every phone, with the reason) or `flagged` (hidden
 from the store); see `docs/extensions/POLICY.md`. The same repository can also list "verified"
 extensions in `extensions/index.json` (optional, the owner's choice; the app shows it in the

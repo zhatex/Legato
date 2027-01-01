@@ -79,7 +79,7 @@ class UpdateCheckerTest {
     }
 
     @Test fun findsTheV107ReleaseWithItsLegatoApks() {
-        val r = org.json.JSONObject("""{"tag_name":"v1.0.7","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.7","draft":false,"prerelease":false,"assets":[
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.7","html_url":"https://github.com/zhatex/Legato/releases/tag/v1.0.7","draft":false,"prerelease":false,"assets":[
             {"name":"Legato-1.0.7-ARMv8.apk","browser_download_url":"https://x/armv8.apk","digest":"sha256:abc"},
             {"name":"Legato-1.0.7-ARMv7.apk","browser_download_url":"https://x/armv7.apk","digest":"sha256:def"}]}""")
         assertTrue(UpdateChecker.isVersionTag("v1.0.7"))
@@ -100,12 +100,12 @@ class UpdateCheckerTest {
         val list = listOf(release)
         val arm64Release = UpdateChecker.newest(list, beta = false, abis = arm64, name = "Legato")
         assertEquals("1.0.7", arm64Release?.version)
-        assertEquals("https://github.com/zhatex/Myspot/releases/tag/v1.0.7", arm64Release?.pageUrl)
-        assertEquals("https://github.com/zhatex/Myspot/releases/download/v1.0.7/Legato-1.0.7-ARMv8.apk", arm64Release?.apkUrl)
+        assertEquals("https://github.com/zhatex/Legato/releases/tag/v1.0.7", arm64Release?.pageUrl)
+        assertEquals("https://github.com/zhatex/Legato/releases/download/v1.0.7/Legato-1.0.7-ARMv8.apk", arm64Release?.apkUrl)
         assertEquals("sha256:b9b48d997610df16156262448767a390f3d63c500a0f3d7605aa8dcccff7b8a3", arm64Release?.apkDigest)
         assertTrue(arm64Release!!.notes.contains("Legato 1.0.7"))
         val armv7Release = UpdateChecker.newest(list, beta = false, abis = listOf("armeabi-v7a", "armeabi"), name = "Legato")
-        assertEquals("https://github.com/zhatex/Myspot/releases/download/v1.0.7/Legato-1.0.7-ARMv7.apk", armv7Release?.apkUrl)
+        assertEquals("https://github.com/zhatex/Legato/releases/download/v1.0.7/Legato-1.0.7-ARMv7.apk", armv7Release?.apkUrl)
         assertEquals("sha256:5e5b892665a21cbb2e4ac98e18d2d01e75d4e7368961293dc2e188a099a334d0", armv7Release?.apkDigest)
         // The beta channel also sees this stable release, with the same APK.
         assertEquals("1.0.7", UpdateChecker.newest(list, beta = true, abis = arm64, name = "Legato")?.version)
@@ -114,7 +114,7 @@ class UpdateCheckerTest {
     }
 
     @Test fun findsTheV108ReleaseWithItsLegatoApks() {
-        val r = org.json.JSONObject("""{"tag_name":"v1.0.8","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.8","draft":false,"prerelease":false,"assets":[
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.8","html_url":"https://github.com/zhatex/Legato/releases/tag/v1.0.8","draft":false,"prerelease":false,"assets":[
             {"name":"Legato-1.0.8-ARMv8.apk","browser_download_url":"https://x/armv8.apk","digest":"sha256:aaa"},
             {"name":"Legato-1.0.8-ARMv7.apk","browser_download_url":"https://x/armv7.apk","digest":"sha256:bbb"}]}""")
         assertTrue(UpdateChecker.isVersionTag("v1.0.8"))
@@ -127,7 +127,7 @@ class UpdateCheckerTest {
     }
 
     @Test fun findsTheV109ReleaseWithItsLegatoApks() {
-        val r = org.json.JSONObject("""{"tag_name":"v1.0.9","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.9","draft":false,"prerelease":false,"assets":[
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.9","html_url":"https://github.com/zhatex/Legato/releases/tag/v1.0.9","draft":false,"prerelease":false,"assets":[
             {"name":"Legato-1.0.9-ARMv8.apk","browser_download_url":"https://x/armv8.apk","digest":"sha256:aaa"},
             {"name":"Legato-1.0.9-ARMv7.apk","browser_download_url":"https://x/armv7.apk","digest":"sha256:bbb"}]}""")
         assertTrue(UpdateChecker.isVersionTag("v1.0.9"))
@@ -141,7 +141,7 @@ class UpdateCheckerTest {
     }
 
     @Test fun findsTheV1010ReleaseWithItsLegatoApks() {
-        val r = org.json.JSONObject("""{"tag_name":"v1.0.10","html_url":"https://github.com/zhatex/Myspot/releases/tag/v1.0.10","assets":[
+        val r = org.json.JSONObject("""{"tag_name":"v1.0.10","html_url":"https://github.com/zhatex/Legato/releases/tag/v1.0.10","assets":[
             {"name":"Legato-1.0.10-ARMv8.apk","browser_download_url":"https://x/armv8.apk","digest":"sha256:aaa"},
             {"name":"Legato-1.0.10-ARMv7.apk","browser_download_url":"https://x/armv7.apk","digest":"sha256:bbb"}]}""")
         assertTrue(UpdateChecker.isVersionTag("v1.0.10"))

@@ -49,7 +49,7 @@ import com.music.spotui.data.api.SupportReminder
 import com.music.spotui.ui.theme.AppAccent
 import kotlinx.coroutines.launch
 
-private val repo get() = BuildConfig.UPDATE_REPO.ifBlank { "zhatex/Myspot" }
+private val repo get() = BuildConfig.UPDATE_REPO.ifBlank { "zhatex/Legato" }
 val REPO_URL get() = "https://github.com/$repo"
 private const val ORPHEON_URL = "https://github.com/kota-zo/Orpheon"
 private const val MYSPOTI_URL = "https://github.com/kota-zo/myspoti"

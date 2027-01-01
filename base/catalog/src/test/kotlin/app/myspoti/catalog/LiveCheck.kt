@@ -10,7 +10,7 @@ import org.junit.Test
 class LiveCheck {
     @Test fun theRealServicesAnswer() = runBlocking {
         assumeTrue(System.getenv("CATALOG_LIVE") == "1")
-        val ua = "Legato (https://github.com/zhatex/Myspot)"
+        val ua = "Legato (https://github.com/zhatex/Legato)"
         val http = OkHttpClient()
         val mb = MusicBrainz(ReliableFetch(HttpFetch(http, ua, 1_100), "musicbrainz"), ReliableFetch(HttpFetch(http, ua, 500), "listenbrainz"))
         val dz = Deezer(ReliableFetch(HttpFetch(http, ua, 120), "deezer"))

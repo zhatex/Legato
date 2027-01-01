@@ -1,7 +1,7 @@
 # Releasing Legato
 
 This is the checklist for a stable or beta release. The updater in the app reads the GitHub
-Releases API of `zhatex/Myspot` and installs the APK named `Legato-<version>-ARMv8.apk` (64-bit
+Releases API of `zhatex/Legato` and installs the APK named `Legato-<version>-ARMv8.apk` (64-bit
 phones) or `Legato-<version>-ARMv7.apk` (32-bit phones), matching GitHub's `sha256:` asset digest
 before installing. A release that does not follow these names and digests will only open its page
 in the updater instead of installing.
@@ -37,12 +37,12 @@ signing key or its passwords; the release signing files stay outside the reposit
 ## 3. Build and verify the APKs
 
 Build with your own key (export `MYSPOTI_KEYSTORE`, `MYSPOTI_KEYSTORE_PASSWORD`, `MYSPOTI_KEY_ALIAS`,
-`MYSPOTI_KEY_PASSWORD`, and `MYSPOTI_UPDATE_REPO=zhatex/Myspot`):
+`MYSPOTI_KEY_PASSWORD`, and `MYSPOTI_UPDATE_REPO=zhatex/Legato`):
 
 ```bash
 cd base
 ./gradlew assembleRelease :app:collectApks \
-  "-PappVersionName=1.0.8" "-PappVersionCode=208" "-PupdateRepo=zhatex/Myspot"
+  "-PappVersionName=1.0.8" "-PappVersionCode=208" "-PupdateRepo=zhatex/Legato"
 ```
 
 The four APKs land in `base/app/build/release-apks/`:
@@ -73,11 +73,11 @@ git push origin main v1.0.8
 Publish the release with the four APKs and notes (the 1.0.7 release was published this way):
 
 ```bash
-gh release create v1.0.8 --repo zhatex/Myspot --title "Legato 1.0.8" --notes-file RELEASE_NOTES_v1.0.8.md
-gh release upload v1.0.8 --repo zhatex/Myspot Legato-1.0.8-ARMv8.apk
-gh release upload v1.0.8 --repo zhatex/Myspot Legato-1.0.8-ARMv7.apk
-gh release upload v1.0.8 --repo zhatex/Myspot Legato-1.0.8-universal.apk
-gh release upload v1.0.8 --repo zhatex/Myspot Legato-1.0.8-TV.apk
+gh release create v1.0.8 --repo zhatex/Legato --title "Legato 1.0.8" --notes-file RELEASE_NOTES_v1.0.8.md
+gh release upload v1.0.8 --repo zhatex/Legato Legato-1.0.8-ARMv8.apk
+gh release upload v1.0.8 --repo zhatex/Legato Legato-1.0.8-ARMv7.apk
+gh release upload v1.0.8 --repo zhatex/Legato Legato-1.0.8-universal.apk
+gh release upload v1.0.8 --repo zhatex/Legato Legato-1.0.8-TV.apk
 ```
 
 The workflow's `release` job is tag-triggered and can build with repository secrets instead; do not
@@ -94,7 +94,7 @@ python3 tools/check_release.py v1.0.8 --apk-dir base/app/build/release-apks
 
 This checks strict semver, draft/prerelease state, all four APK names, GitHub's `sha256:` digests
 and the download URLs; with `--apk-dir` it also compares the built files' SHA-256 values (the same
-check `AppUpdater` runs before installing). It calls `gh api repos/zhatex/Myspot/releases/tags/<tag>`,
+check `AppUpdater` runs before installing). It calls `gh api repos/zhatex/Legato/releases/tags/<tag>`,
 the same REST API the app reads.
 
 To run the offline check against the checked-in 1.0.7 payload (used in CI):

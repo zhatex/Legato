@@ -49,7 +49,7 @@ def sha256_of(path):
     return h.hexdigest()
 
 
-def validate(release, repo="zhatex/Myspot", tag=None, apk_dir=None):
+def validate(release, repo="zhatex/Legato", tag=None, apk_dir=None):
     """Returns a list of human-readable problems (empty when the release is good)."""
     if not isinstance(release, dict):
         return ["release payload is not a JSON object"]
@@ -103,7 +103,7 @@ def validate(release, repo="zhatex/Myspot", tag=None, apk_dir=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("tag", nargs="?", help="release tag, e.g. v1.0.7")
-    parser.add_argument("--repo", default="zhatex/Myspot", help="GitHub repository (default: zhatex/Myspot)")
+    parser.add_argument("--repo", default="zhatex/Legato", help="GitHub repository (default: zhatex/Legato)")
     parser.add_argument("--api-json", help="read the GitHub REST API release object from this file instead of gh")
     parser.add_argument("--apk-dir", help="directory with the locally built APKs; their SHA-256 is compared")
     args = parser.parse_args()

@@ -29,7 +29,7 @@ import java.util.Locale
  */
 object CatalogRuntime {
     /** A generic name with a contact, as MusicBrainz asks; nothing about the user. */
-    const val USER_AGENT = "Legato (https://github.com/zhatex/Myspot)"
+    const val USER_AGENT = "Legato (https://github.com/zhatex/Legato)"
 
     /** The url of a song of another provider in the UI's lists ([com.music.spotui.data.entity.SongsModel.url]). */
     const val PLAY_PREFIX = "catalog:"
